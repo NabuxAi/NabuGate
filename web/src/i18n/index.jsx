@@ -59,21 +59,12 @@ export function detectLang() {
     writeStored(explicit);
     return explicit;
   }
-  if (isIranHost()) return 'fa';
   const stored = supported(readStored());
   if (stored) return stored;
-  // The Iran mirror (gate.nabuxai.ir) is for visitors in Iran: Persian first,
-  // whatever the browser's own list says. A choice made on the switch still wins.
-  if (/\.ir$/i.test(window.location.hostname || '')) return 'fa';
-  const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
-  for (const p of prefs) {
-    const base = supported(String(p || '').toLowerCase().split('-')[0]);
-    if (base) return base;
-  }
-  return DEFAULT_LANG;
+  return isIranHost() ? 'fa' : 'en';
 }
 
-let current = DEFAULT_LANG;
+let current = isIranHost() ? 'fa' : 'en';
 export const getLang = () => current;
 
 // The address of a public page in a language. Persian is the default and
@@ -81,7 +72,7 @@ export const getLang = () => current;
 // language's own URL as canonical (internal/server/seo.go), so links on the
 // public pages point there rather than at the Persian copy.
 export function langHref(href, lang = current) {
-  if (lang === DEFAULT_LANG || !href.startsWith('/') || href.startsWith('//')) return href;
+  if ((lang === 'fa' && isIranHost()) || !href.startsWith('/') || href.startsWith('//')) return href;
   const [path, hash] = href.split('#');
   const base = path === '/' ? `/${lang}` : `/${lang}${path}`;
   return hash === undefined ? base : `${base}#${hash}`;
@@ -166,8 +157,9 @@ function interpolate(str, vars) {
  */
 export function translate(dict, lang, key, vars) {
   let v = dict?.[lang]?.[key];
-  if (v === undefined) v = dict?.[DEFAULT_LANG]?.[key];
-  if (v === undefined) v = dict?.en?.[key];
+  if (v === undefined && lang !== 'fa') v = dict?.en?.[key];
+  if (v === undefined && (lang === 'fa' || isIranHost())) v = dict?.fa?.[key];
+  if (v === undefined && lang === 'fa') v = dict?.en?.[key];
   if (v === undefined) {
     if (import.meta.env?.DEV) console.warn(`[i18n] missing key "${key}"`);
     return key;
