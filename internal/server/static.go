@@ -104,7 +104,11 @@ func (s *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if pg, ok := publicPage(p, r.URL.Query()); ok {
+	defaultLang := "en"
+	if strings.HasSuffix(strings.ToLower(originHost(publicBase(r))), ".ir") {
+		defaultLang = "fa"
+	}
+	if pg, ok := publicPage(p, r.URL.Query(), defaultLang); ok {
 		faOrigin, intlOrigin := siteOrigins(r)
 		serveShell(w, r, http.StatusOK, renderShell(s.files["index.html"].body, pg, faOrigin, intlOrigin))
 		return

@@ -74,7 +74,7 @@ var ogLocale = map[string]string{"fa": "fa_IR", "en": "en_US", "ar": "ar_AR"}
 // publicPage reports which public page a cleaned path (no leading slash) is.
 // A language prefix decides the language; without one, ?lang= does; without
 // that, Persian — the same order the pre-paint script in index.html uses.
-func publicPage(p string, query url.Values) (seoPage, bool) {
+func publicPage(p string, query url.Values, defaultLang string) (seoPage, bool) {
 	lang := ""
 	rest := p
 	for _, l := range publicLangs {
@@ -92,11 +92,11 @@ func publicPage(p string, query url.Values) (seoPage, bool) {
 	default:
 		return seoPage{}, false
 	}
+	if q := query.Get("lang"); q == "en" || q == "ar" || q == "fa" {
+		lang = q
+	}
 	if lang == "" {
-		lang = "fa"
-		if q := query.Get("lang"); q == "en" || q == "ar" || q == "fa" {
-			lang = q
-		}
+		lang = defaultLang
 	}
 	return seoPage{kind: kind, lang: lang}, true
 }

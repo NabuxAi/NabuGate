@@ -51,7 +51,7 @@ func TestPublicPagesCarryTheirOwnHead(t *testing.T) {
 		host, path, lang, dir, canonical, title string
 	}{
 		{"gate.nabuxai.ir", "/", "fa", "rtl", "https://gate.nabuxai.ir/", seoCopy["home"]["fa"].title},
-		{"gate.nabuxai.com", "/", "fa", "rtl", "https://gate.nabuxai.ir/", seoCopy["home"]["fa"].title},
+		{"gate.nabuxai.com", "/", "en", "ltr", "https://gate.nabuxai.com/en", seoCopy["home"]["en"].title},
 		{"gate.nabuxai.ir", "/fa", "fa", "rtl", "https://gate.nabuxai.ir/", seoCopy["home"]["fa"].title},
 		{"gate.nabuxai.com", "/en", "en", "ltr", "https://gate.nabuxai.com/en", seoCopy["home"]["en"].title},
 		{"gate.nabuxai.ir", "/en/", "en", "ltr", "https://gate.nabuxai.com/en", seoCopy["home"]["en"].title},
@@ -131,7 +131,7 @@ func TestPublicPageStructuredData(t *testing.T) {
 func TestSelfHostedCanonicalStaysOnItsOwnHost(t *testing.T) {
 	site := seoSite(t)
 	for path, canonical := range map[string]string{
-		"/":        "http://example.com/",
+		"/":        "http://example.com/en",
 		"/en":      "http://example.com/en",
 		"/ar/docs": "http://example.com/ar/docs",
 	} {
