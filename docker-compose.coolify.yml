@@ -30,6 +30,7 @@ services:
       # project's key is skipped — every call it makes is a 401 (NabuCRM's live
       # voice included).
       - NABUCRM_KEY=${NABUCRM_KEY:-}
+      - INSTAGRAM_AGENTIC_KEY=${INSTAGRAM_AGENTIC_KEY:-}
       - CLAUDEBRIDGE_KEY=${CLAUDEBRIDGE_KEY:-}
       - DADEBARAN_KEY=${DADEBARAN_KEY:-}
       - NOTEBOOK_KEY=${NOTEBOOK_KEY:-}

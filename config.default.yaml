@@ -97,6 +97,12 @@ server:
       allow: ["nabu-*", "os-*", "dadebaran-*"]
       rate_limit: 240
 
+    # Instagram Agentic AI educational campaign. Only the fast text alias.
+    - key: "${INSTAGRAM_AGENTIC_KEY}"
+      project: "instagram-agentic"
+      allow: ["nabu-fast"]
+      rate_limit: 30
+
     # NabuGen. Its chat goes through app/core/ai_gateway.py, which prefers
     # NABUGATE_API_KEY over the legacy OPENAI_* variables. Its voice studio
     # calls the /elevenlabs/* proxy, which needs the "elevenlabs" alias.
