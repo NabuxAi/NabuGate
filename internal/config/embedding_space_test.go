@@ -17,7 +17,7 @@ import (
 // A general-purpose alias that later grows a fallback is exactly how write-embed
 // went wrong.
 var storedIndexAliases = []string{
-	"chat-embed", "write-embed", "desk-embed", "gen-embed", "zooey-embed",
+	"chat-embed", "write-embed", "desk-embed", "gen-embed", "zooey-embed", "zooey-kb-embed-qwen",
 	"rasad-embed", "rasad-embed-local", "nabu-embed-v2", "notebook-embed",
 }
 
@@ -169,4 +169,28 @@ func modelIdentity(model string) string {
 		return model[i+1:]
 	}
 	return model
+}
+
+// A dedicated optional provider must not alter the stored lead-memory geometry.
+func TestZooeyQwenKnowledgeProvider(t *testing.T) {
+	t.Setenv("ZOOEY_OLLAMA_BASE_URL", "")
+	cfg := loadDefaultConfig(t)
+	adapters, _ := cfg.BuildAdapters()
+	if adapters["zooey_ollama"] != nil {
+		t.Fatal("dedicated provider must be disabled with no endpoint")
+	}
+	legacy := cfg.Embeddings["zooey-embed"]
+	if legacy.Primary.Provider != "gemini" || legacy.Primary.Model != "gemini-embedding-001" || len(legacy.Fallback) != 0 {
+		t.Fatalf("legacy lead-memory geometry changed: %+v", legacy)
+	}
+	route := cfg.Embeddings["zooey-kb-embed-qwen"]
+	if route.Primary.Provider != "zooey_ollama" || route.Primary.Model != "qwen3-embedding:0.6b" || len(route.Fallback) != 0 {
+		t.Fatalf("knowledge route must be pinned to local Qwen: %+v", route)
+	}
+	t.Setenv("ZOOEY_OLLAMA_BASE_URL", "http://127.0.0.1:11436/v1")
+	cfg = loadDefaultConfig(t)
+	adapters, _ = cfg.BuildAdapters()
+	if adapters["zooey_ollama"] == nil {
+		t.Fatal("dedicated provider was not built")
+	}
 }

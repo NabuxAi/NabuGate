@@ -834,6 +834,13 @@ providers:
     type: openai
     base_url: "${OLLAMA_BASE_URL}"
 
+  # Dedicated Zoey knowledge embedding endpoint.
+  zooey_ollama:
+    enabled: true
+    type: openai
+    base_url: "${ZOOEY_OLLAMA_BASE_URL}"
+    access: request
+
   # llama.cpp server — ultra-lightweight GGUF inference engine running local
   # models (e.g. Qwen2.5-0.5B / Qwen2.5-1.5B) on CPU. Fully OpenAI-wire compatible.
   # Skipped automatically when LLAMACPP_BASE_URL is unset.
@@ -2908,6 +2915,12 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-001"
+
+  # Separate 768-dimensional knowledge index. No cross-model fallback.
+  zooey-kb-embed-qwen:
+    primary:
+      provider: zooey_ollama
+      model: "qwen3-embedding:0.6b"
 
   # NabuWrite's Style RAG index.
   #
