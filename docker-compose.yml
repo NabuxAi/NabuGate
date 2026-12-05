@@ -54,6 +54,9 @@ services:
       # set the OpenAI-compatible base URL incl. /v1 to enable, e.g.
       # http://ollama:11434/v1. Left empty, the ollama provider is skipped.
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
+      - ZOOEY_OLLAMA_BASE_URL=${ZOOEY_OLLAMA_BASE_URL:-}
+      - ZOOEY_MEDIA_BASE_URL=${ZOOEY_MEDIA_BASE_URL:-}
+      - ZOOEY_MEDIA_API_KEY=${ZOOEY_MEDIA_API_KEY:-}
       # llama.cpp — the self-hosted `llamacpp` service below. Keyless ultra-lightweight
       # GGUF inference engine for local models (e.g. Qwen2.5-0.5B/1.5B) behind the
       # `nabu-local` / `nabu-tiny` aliases. Set base URL to enable or blank to skip.

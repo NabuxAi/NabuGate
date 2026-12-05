@@ -834,6 +834,21 @@ providers:
     type: openai
     base_url: "${OLLAMA_BASE_URL}"
 
+  # Dedicated Zoey knowledge embedding endpoint.
+  zooey_ollama:
+    enabled: true
+    type: openai
+    base_url: "${ZOOEY_OLLAMA_BASE_URL}"
+    access: request
+
+  # Separate optional speech service. Disabled until both endpoint and key exist.
+  zooey_media:
+    enabled: true
+    type: openai
+    base_url: "${ZOOEY_MEDIA_BASE_URL}"
+    api_key_env: ZOOEY_MEDIA_API_KEY
+    access: request
+
   # llama.cpp server — ultra-lightweight GGUF inference engine running local
   # models (e.g. Qwen2.5-0.5B / Qwen2.5-1.5B) on CPU. Fully OpenAI-wire compatible.
   # Skipped automatically when LLAMACPP_BASE_URL is unset.
@@ -1556,6 +1571,20 @@ model_registry:
 
 
 models:
+  # Optional Zooey-only routes, isolated from shared aliases.
+  zooey-local-chat:
+    primary:
+      provider: zooey_ollama
+      model: 'qwen3.5:4b'
+  zooey-local-vision:
+    primary:
+      provider: zooey_ollama
+      model: 'qwen3.5:4b'
+  zooey-local-fast:
+    primary:
+      provider: zooey_ollama
+      model: 'qwen3.5:0.8b'
+
   nabu-fast:
     # minimax-m2.7 is deliberately not the primary. Like kimi-k2.6 it leaks its
     # reasoning into `content` on Parspack — intermittently, which is worse than
@@ -2449,6 +2478,11 @@ live:
 
 
 audio:
+  zooey-local-tts:
+    primary:
+      provider: zooey_media
+      model: piper-multilingual
+
   # Spoken replies in a live conversation — a phone call, a voice agent — where
   # the time to the first word matters as much as how it sounds. Every rung
   # reads Persian with the right phonology, so a product can send any of its
@@ -2593,6 +2627,11 @@ audio:
 # box, no cost accounting, and every future caller re-solving the same problem.
 # Here it is one alias with the same failover, quota and usage tracking as chat.
 transcription:
+  zooey-local-stt:
+    primary:
+      provider: zooey_media
+      model: faster-whisper-small
+
   # General-purpose transcription. Multilingual and timestamped: ask for
   # `timestamp_granularities[]=segment` and the response carries the bounds
   # that turn a transcript into a citable source.
@@ -2909,6 +2948,12 @@ embeddings:
       provider: gemini
       model: "gemini-embedding-001"
 
+  # Separate 768-dimensional knowledge index. No cross-model fallback.
+  zooey-kb-embed-qwen:
+    primary:
+      provider: zooey_ollama
+      model: "qwen3-embedding:0.6b"
+
   # NabuWrite's Style RAG index.
   #
   # No fallback, deliberately. NabuWrite stores these vectors in a fixed-width
@@ -3043,6 +3088,8 @@ skills_dir: "/app/presets/skills"
 templates_dir: "/app/presets/templates"
 
 pricing:
+  'zooey_ollama/*': {}
+  'zooey_media/*': {}
   # What every model this gateway routes to costs, in USD, at the vendor's own
   # list price — read from each vendor's price page on 2026-09-26 and 2026-10-04,
   # or, for a model sold through many routers, from OpenRouter's catalogue, which
