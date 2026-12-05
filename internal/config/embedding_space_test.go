@@ -194,3 +194,24 @@ func TestZooeyQwenKnowledgeProvider(t *testing.T) {
 		t.Fatal("dedicated provider was not built")
 	}
 }
+
+func TestZooeyLocalMediaRoutesAreOptIn(t *testing.T) {
+	t.Setenv("ZOOEY_OLLAMA_BASE_URL", "")
+	t.Setenv("ZOOEY_MEDIA_BASE_URL", "")
+	t.Setenv("ZOOEY_MEDIA_API_KEY", "")
+	cfg := loadDefaultConfig(t)
+	adapters, _ := cfg.BuildAdapters()
+	if adapters["zooey_ollama"] != nil || adapters["zooey_media"] != nil {
+		t.Fatal("local providers must not be enabled without configuration")
+	}
+	for _, name := range []string{"zooey-local-chat", "zooey-local-vision", "zooey-local-fast"} {
+		route := cfg.Models[name]
+		if route.Primary.Provider != "zooey_ollama" {
+			t.Fatalf("wrong local chat route %s: %+v", name, route)
+		}
+	}
+	if cfg.Audio["zooey-local-tts"].Primary.Provider != "zooey_media" ||
+		cfg.Transcription["zooey-local-stt"].Primary.Provider != "zooey_media" {
+		t.Fatal("local speech routes must use the dedicated media provider")
+	}
+}
