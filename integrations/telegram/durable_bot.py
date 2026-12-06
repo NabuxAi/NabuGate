@@ -1,5 +1,7 @@
 """Redis-backed public bot. Direct jobs survive process and Redis restarts."""
 import logging
+import math
+import re
 import threading
 import time
 
@@ -10,6 +12,44 @@ from redis_queue import QueueError, RedisQueue
 LOG=logging.getLogger("nabugate-telegram")
 
 ACCOUNT_COMMANDS={"/link","/confirm","/unlink","/status","/models","/model","/chats","/chat","/new"}
+
+def queue_notice(info,lang):
+    status=info["status"]
+    seconds=max(1,info.get("estimated_seconds",20))
+    pos=info.get("position",1)
+    mins=math.ceil(seconds/60)
+    if lang=="fa":
+        eta=f"{seconds} ثانیه" if seconds<60 else f"{mins} دقیقه"
+        if status=="accepted":
+            return f"✅ درخواستت در صف ثبت شد. نوبت: {pos} | زمان تقریبی پاسخ: {eta}. نیازی به ارسال مجدد نیست."
+        return {
+            "limit":"حداکثر ۸ درخواست هم‌زمان ثبت شده است. پس از تکمیل یکی از آن‌ها دوباره درخواست بده.",
+            "full":"صف به ظرفیت نهایی رسیده؛ درخواست جدید ثبت نشد. کمی بعد دوباره امتحان کن.",
+            "rate":"تعداد درخواست‌ها در یک دقیقه بیش از حد مجاز است؛ درخواست جدید ثبت نشد.",
+            "deadline":"زمان تخمینی از مهلت پاسخ بیشتر است؛ درخواست ثبت نشد. کمی بعد دوباره امتحان کن.",
+            "expired":"مهلت این درخواست در صف تمام شد. لطفاً آن را دوباره ارسال کن."
+        }[status]
+    if lang=="ar":
+        eta=f"{seconds} ثانية" if seconds<60 else f"{mins} دقيقة"
+        if status=="accepted":
+            return f"✅ تم تسجيل طلبك في قائمة الانتظار. الترتيب: {pos} | الوقت التقريبي للرد: {eta}. لا حاجة لإعادة الإرسال."
+        return {
+            "limit":"لديك ٨ طلبات قيد الانتظار. حاول مجدداً بعد اكتمال أحدها.",
+            "full":"قائمة الانتظار ممتلئة؛ لم يسجل الطلب. حاول لاحقاً.",
+            "rate":"تجاوزت الحد المسموح للطلبات في الدقيقة؛ لم يسجل الطلب.",
+            "deadline":"الوقت المتوقع يتجاوز مهلة الرد؛ لم يسجل الطلب. حاول لاحقاً.",
+            "expired":"انتهت مهلة هذا الطلب في قائمة الانتظار. يرجى إرساله مجدداً."
+        }[status]
+    eta=f"{seconds} seconds" if seconds<60 else f"{mins} min"
+    if status=="accepted":
+        return f"✅ Request queued. Position: {pos} | Estimated response: {eta}. No need to resend."
+    return {
+        "limit":"You have 8 outstanding requests. Submit another after one completes.",
+        "full":"The queue is at capacity; this request was not queued. Try again shortly.",
+        "rate":"The per-minute request limit was reached; this request was not queued.",
+        "deadline":"Estimated processing would exceed the response deadline; this request was not queued. Try again shortly.",
+        "expired":"This request expired in the queue. Please send it again."
+    }[status]
 
 class DurablePublicBot(PublicQueuedBot):
     durable=True
@@ -64,24 +104,37 @@ class DurablePublicBot(PublicQueuedBot):
         if guest and not prompt.strip():
             prompt = "Ask what help is needed, in the caller's language."
         prompt=(prompt or "Explain how to ask NabuGate a question.")[:4000]
+        lang=str((msg.get("from") or {}).get("language_code") or "en").split("-",1)[0].lower()
+        if lang not in ("fa","ar") and re.search(r"[پچژگکی]",prompt):
+            lang="fa"
+        if target["kind"]=="message":
+            target["notice_lang"]=lang
         with self.cv:
             self.inline.pop(uid,None)
-            if not self.allowed_rate(uid,time.monotonic(),charge=False):
-                result="rate"
-            else:
-                result=self.queue.enqueue(uid,target,prompt,update.get("update_id"))
-                if result=="accepted":
-                    self.allowed_rate(uid,time.monotonic())
-                    if guest:
-                        LOG.info("Guest request accepted")
-        if result in ("busy","full","rate"):
-            with self.cv:
-                now=time.monotonic()
-                if now<self.next_notice:return
-                self.next_notice=now+2
-            self.safe_reply(target,"NabuGate queue is busy. Please retry after your previous request completes.")
-        elif result not in ("accepted","duplicate"):
-            raise QueueError("unexpected enqueue result")
+            info=self.queue.enqueue(uid,target,prompt,update.get("update_id"))
+            result=info["status"]
+            if result=="accepted":
+                if guest:
+                    # Telegram guest queries allow only one final answer.
+                    LOG.info("Guest request accepted")
+                else:
+                    self.safe_reply(target,queue_notice(info,lang))
+                return
+            if result=="duplicate":
+                return
+            if result not in ("limit","full","rate","deadline"):
+                raise QueueError("unexpected enqueue result")
+            now=time.monotonic()
+            if now<self.next_notice:return
+            self.next_notice=now+2
+        self.safe_reply(target,queue_notice(info,lang))
+
+    def expire(self,job):
+        target=job["target"]
+        if target["kind"]=="message":
+            self.queue.mark(job,"sending")
+            self.safe_reply(target,queue_notice({"status":"expired"},target.get("notice_lang","en")))
+        self.queue.finish(job,"expired")
 
     def process_direct(self):
         job=self.queue.claim()
@@ -108,7 +161,7 @@ class DurablePublicBot(PublicQueuedBot):
                     self.queue.finish_business(job,"ready",answer)
                 return True
             if remaining<1:
-                self.queue.finish(job,"expired")
+                self.expire(job)
                 return True
             private=bool(target.get("private"))
             command=prompt.split(None,1)[0].lower() if prompt.strip() else ""
@@ -141,7 +194,7 @@ class DurablePublicBot(PublicQueuedBot):
                     return True
                 answer="Local AI temporarily unavailable. Please retry."
             if time.time()>=job["expires"]:
-                self.queue.finish(job,"expired")
+                self.expire(job)
                 return True
             self.queue.mark(job,"sending")
             try:

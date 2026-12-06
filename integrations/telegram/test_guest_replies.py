@@ -10,7 +10,7 @@ class GuestReplies(unittest.TestCase):
         self.model=Mock()
         self.model.answer.return_value="synthetic result"
         self.queue=Mock()
-        self.queue.enqueue.return_value="accepted"
+        self.queue.enqueue.return_value={"status":"accepted","position":1,"estimated_seconds":20}
         self.bot=DurablePublicBot(self.tg,self.model,"NabuGateBot",999,self.queue,start_worker=False)
 
     def update(self,text,reply=None,quote=None,ident=1):

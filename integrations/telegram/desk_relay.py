@@ -35,7 +35,7 @@ class Handler(socketserver.StreamRequestHandler):
                 owner,prompt=obj["owner"],obj["prompt"]
                 if not isinstance(owner,str) or not OWNER.fullmatch(owner) or not isinstance(prompt,str) or not prompt.strip() or len(prompt)>4000:
                     raise ValueError()
-                result={"status":q.enqueue_business(owner,key,prompt)}
+                result=q.enqueue_business(owner,key,prompt)
             elif action=="status" and set(obj)=={"action","key"}:
                 result=q.business_status(key)
             elif action=="ack" and set(obj)=={"action","key"}:
