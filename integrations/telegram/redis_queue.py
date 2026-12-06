@@ -11,6 +11,9 @@ STREAM = "tg:jobs"
 GROUP = "workers"
 CONSUMER = "gpu-1"
 CAPACITY = 512
+USER_CAPACITY = 8
+REQUESTS_PER_MINUTE = 12
+DEFAULT_SERVICE_SECONDS = 20
 DIRECT_TTL = 1800
 GUEST_TTL = 180
 DEDUPE_TTL = 172800
@@ -63,23 +66,62 @@ class Redis:
         except (OSError,ValueError,UnicodeError) as exc:
             raise QueueError("Redis unavailable") from None
 
+# The bounded stream is the source of truth, including its current PEL.
+# Counting jobs rather than retaining a single-user lock also works with
+# jobs that were accepted by an older adapter before deployment.
 ENQUEUE = """
-if redis.call('EXISTS',KEYS[2]) == 1 then return 'duplicate' end
-if redis.call('EXISTS',KEYS[3]) == 1 then return 'busy' end
-if redis.call('XLEN',KEYS[1]) >= tonumber(ARGV[2]) then return 'full' end
+if redis.call('EXISTS',KEYS[2]) == 1 then return {'duplicate',0,0} end
+local depth=redis.call('XLEN',KEYS[1])
+local avg=tonumber(redis.call('HGET',KEYS[4],'service_ms')) or tonumber(ARGV[7])
+local eta=math.ceil((depth+1)*avg/1000)
+if depth>=tonumber(ARGV[2]) then return {'full',depth,eta} end
+local owner=cjson.decode(ARGV[1]).uid
+local count=0
+for _, entry in ipairs(redis.call('XRANGE',KEYS[1],'-','+')) do
+  if cjson.decode(entry[2][2]).uid==owner then count=count+1 end
+  if count>=tonumber(ARGV[4]) then return {'limit',depth,eta} end
+end
+local rate=tonumber(redis.call('GET',KEYS[3])) or 0
+if rate>=tonumber(ARGV[5]) then return {'rate',depth,eta} end
+if eta+5>tonumber(ARGV[6]) then return {'deadline',depth,eta} end
 local id=redis.call('XADD',KEYS[1],'*','job',ARGV[1])
 redis.call('SET',KEYS[2],id,'EX',ARGV[3])
-redis.call('SET',KEYS[3],id)
-return 'accepted'
+if redis.call('INCR',KEYS[3])==1 then redis.call('EXPIRE',KEYS[3],60) end
+return {'accepted',depth+1,eta}
+"""
+TIMING = """
+local elapsed=tonumber(ARGV[4])
+if elapsed and elapsed>0 then
+  local old=tonumber(redis.call('HGET',KEYS[5],'service_ms'))
+  local sample=math.max(5000,math.min(90000,elapsed))
+  local avg=old and math.floor(old*0.8+sample*0.2) or sample
+  redis.call('HSET',KEYS[5],'service_ms',avg)
+  redis.call('HINCRBY',KEYS[5],'samples',1)
+end
 """
 FINISH = """
 if redis.call('GET',KEYS[3]) == ARGV[2] then redis.call('DEL',KEYS[3]) end
 local ack=redis.call('XACK',KEYS[1],ARGV[1],ARGV[2])
 redis.call('XDEL',KEYS[1],ARGV[2])
 redis.call('DEL',KEYS[2])
-if ack==1 then redis.call('HINCRBY',KEYS[4],ARGV[3],1) end
+if ack==1 then
+  redis.call('HINCRBY',KEYS[4],ARGV[3],1)
+""" + TIMING + """
+end
 return 1
 """
+# No payload leaves Redis when calculating a Desk queue position.
+POSITION = """
+local id=redis.call('GET',KEYS[2])
+if not id then return {0,0} end
+if #redis.call('XRANGE',KEYS[1],id,id)==0 then return {0,0} end
+local pos=#redis.call('XRANGE',KEYS[1],'-',id)
+local avg=tonumber(redis.call('HGET',KEYS[3],'service_ms')) or tonumber(ARGV[1])
+return {pos,math.ceil(pos*avg/1000)}
+"""
+def elapsed_ms(job):
+    started=job.get("_started")
+    return max(1,int((time.monotonic()-started)*1000)) if started is not None else 0
 
 class RedisQueue:
     def __init__(self, path):
@@ -94,29 +136,37 @@ class RedisQueue:
             if str(e)!="BUSYGROUP":raise
         self.recovering=True
 
+    def _enqueue(self,uid,target,prompt,seen,ttl,**extra):
+        payload=json.dumps({"uid":uid,"target":target,"prompt":prompt,
+                            "expires":time.time()+ttl,**extra},
+                           ensure_ascii=False,separators=(",",":"))
+        status,pos,eta=self.r.call("EVAL",ENQUEUE,4,STREAM,seen,
+            "tg:rate:"+str(uid),"tg:timing",payload,CAPACITY,DEDUPE_TTL,
+            USER_CAPACITY,REQUESTS_PER_MINUTE,ttl,DEFAULT_SERVICE_SECONDS*1000)
+        return {"status":status,"position":pos,"estimated_seconds":eta}
+
     def enqueue(self,uid,target,prompt,update_id):
         if type(update_id) is not int or update_id<0:
             raise QueueError("Telegram update ID missing")
         ttl=GUEST_TTL if target["kind"]=="guest" else DIRECT_TTL
-        payload=json.dumps({"uid":uid,"target":target,"prompt":prompt,
-                            "expires":time.time()+ttl,"update_id":update_id},
-                           ensure_ascii=False,separators=(",",":"))
-        return self.r.call("EVAL",ENQUEUE,3,STREAM,
-            "tg:seen:"+str(update_id),"tg:user:"+str(uid),payload,CAPACITY,DEDUPE_TTL)
+        return self._enqueue(uid,target,prompt,"tg:seen:"+str(update_id),
+            ttl,update_id=update_id)
 
     def enqueue_business(self, owner, key, prompt):
-        payload=json.dumps({"uid":"desk:"+owner,
-            "target":{"kind":"business_text","key":key},"prompt":prompt,
-            "expires":time.time()+DIRECT_TTL},
-            ensure_ascii=False,separators=(",",":"))
-        return self.r.call("EVAL",ENQUEUE,3,STREAM,
-            "tg:desk:seen:"+key,"tg:user:desk:"+owner,payload,CAPACITY,DEDUPE_TTL)
+        return self._enqueue("desk:"+owner,{"kind":"business_text","key":key},
+            prompt,"tg:desk:seen:"+key,DIRECT_TTL)
 
     def business_status(self,key):
         raw=self.r.call("GET","tg:desk:result:"+key)
         if raw is not None:
             return json.loads(raw)
-        return {"status":"pending" if self.r.call("EXISTS","tg:desk:seen:"+key) else "unknown"}
+        pos,eta=self.r.call("EVAL",POSITION,3,STREAM,"tg:desk:seen:"+key,
+                           "tg:timing",DEFAULT_SERVICE_SECONDS*1000)
+        if pos:
+            return {"status":"pending","position":pos,"estimated_seconds":eta}
+        # Recheck a completion that raced the position query.
+        raw=self.r.call("GET","tg:desk:result:"+key)
+        return json.loads(raw) if raw is not None else {"status":"unknown"}
 
     def finish_business(self,job,status,text=""):
         if status not in ("ready","expired","failed"):
@@ -131,12 +181,13 @@ class RedisQueue:
         if redis.call('GET',KEYS[3])==ARGV[2] then redis.call('DEL',KEYS[3]) end
         redis.call('XDEL',KEYS[1],ARGV[2])
         redis.call('DEL',KEYS[2])
+        """ + TIMING + """
         return 1
         """
-        return self.r.call("EVAL",script,4,STREAM,
+        return self.r.call("EVAL",script,5,STREAM,
             "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),
-            "tg:desk:result:"+job["target"]["key"],GROUP,job["id"],
-            json.dumps({"status":status,"text":text[:3800]},ensure_ascii=False))
+            "tg:desk:result:"+job["target"]["key"],"tg:timing",GROUP,job["id"],
+            json.dumps({"status":status,"text":text[:3800]},ensure_ascii=False),elapsed_ms(job))
 
     def depth(self):
         return self.r.call("XLEN",STREAM)
@@ -169,13 +220,15 @@ class RedisQueue:
         if state not in ("local-running","linked-running","sending"):
             raise QueueError("invalid transition")
         self.r.call("SET","tg:state:"+job["id"],state)
+        if state in ("local-running","linked-running"):
+            job["_started"]=time.monotonic()
 
     def finish(self,job,status):
         if status not in ("delivered","expired","failed","needs_review"):
             raise QueueError("invalid completion state")
-        return self.r.call("EVAL",FINISH,4,STREAM,
-            "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),"tg:stats",
-            GROUP,job["id"],status)
+        return self.r.call("EVAL",FINISH,5,STREAM,
+            "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),"tg:stats","tg:timing",
+            GROUP,job["id"],status,elapsed_ms(job))
 
     def stats(self):
         raw=self.r.call("HGETALL","tg:stats")

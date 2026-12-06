@@ -61,8 +61,8 @@ noeviction; Unix socket only. Up to 512 accepted direct jobs. Pending direct
 requests and Telegram update-ID deduplication survive ordinary bot/Redis
 restarts. Telegram polling cursor is committed only after durable acceptance.
 Direct jobs expire after 30 minutes, Guest after 3 minutes; inline previews
-remain ephemeral and are skipped during a direct backlog. At most one
-outstanding direct job per user. Local jobs interrupted before sending can
+remain ephemeral and are skipped during a direct backlog. Up to eight
+outstanding direct jobs per user, bounded by a durable per-minute rate limit. Local jobs interrupted before sending can
 resume; ambiguous account-billed work or Telegram delivery is recorded as
 needs_review instead of replayed. Completed entries are removed; only aggregate
 status counts remain (AOF may retain prior data until rewritten). Protect the
@@ -92,5 +92,8 @@ by root with group nabugate-desk-relay, add the service to that supplementary
 group and grant a systemd ReadWritePaths entry for that directory. Mount only
 the socket directory into the authorized Desk worker; never mount the Redis
 socket or bot credentials. A caller uses a random 64-hex key, submit/status/ack.
-One outstanding job per Desk owner, same single GPU consumer, same durable AOF.
+Up to eight outstanding jobs per Desk owner, same single GPU consumer, same durable AOF.
 Result is atomically stored with XACK, expires after 30 minutes, removed on ack.
+
+## Multiple requests and queue estimates
+The durable stream accepts up to eight outstanding requests per caller (12 new requests per minute), bounded globally by capacity and the reply deadline. Normal bot messages receive an immediate queue position and estimated time to completion. The estimate uses the last measured service-time exponential average (initial 20 seconds); it is not a guarantee. Guest queries only get their final answer, because they cannot be answered twice. Inline behavior is unchanged. The Desk relay submit/status responses expose the same position and estimated_seconds; old status-only callers remain compatible. Existing stream entries survive the upgrade without conversion or deletion.
