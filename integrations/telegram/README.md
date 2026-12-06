@@ -108,3 +108,20 @@ inline and Desk responses share the renderer. A definitive 400/404 rich
 rejection falls back to ordinary Telegram HTML; normal and Desk replies can
 span multiple messages. An ambiguous send is never blindly repeated.
 Rich reply context uses visible text only.
+
+## Opt-in direct-chat personal assistant
+/memory on explicitly enables private personal state; /memory off deletes it
+from the active SQLite database. /settings shows commands and retention.
+/remember TEXT, /memories, /forget ID or all manage explicit notes.
+/history displays bounded excerpts of saved recent turns; /new clears only recent conversation. /todo TEXT, /tasks, /done ID and
+/delete_task ID manage a private task list (no scheduling or external actions).
+Only authenticated human direct chats where chat ID equals sender ID may use
+this state. Inline, guest, groups and NabuDesk use no personal context.
+History is bounded to six successful delivered turns, retained seven days;
+notes and tasks are limited and expire after 30 days, as do inactive profiles.
+No automatic memory activation. No third-party/cloud inference. Data is stored
+with mode 0600 in the service's private StateDirectory, not end-to-end encrypted.
+Do not store secrets. Known credential patterns are rejected, but this is not a
+general secret detector. Redis queue/AOF and Telegram messages are separate
+from the personal database. Commands are serialized in the existing FIFO.
+No new remote access, account linking, paid model or scheduled reminder.
