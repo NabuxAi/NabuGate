@@ -104,6 +104,40 @@ class RedisQueue:
         return self.r.call("EVAL",ENQUEUE,3,STREAM,
             "tg:seen:"+str(update_id),"tg:user:"+str(uid),payload,CAPACITY,DEDUPE_TTL)
 
+    def enqueue_business(self, owner, key, prompt):
+        payload=json.dumps({"uid":"desk:"+owner,
+            "target":{"kind":"business_text","key":key},"prompt":prompt,
+            "expires":time.time()+DIRECT_TTL},
+            ensure_ascii=False,separators=(",",":"))
+        return self.r.call("EVAL",ENQUEUE,3,STREAM,
+            "tg:desk:seen:"+key,"tg:user:desk:"+owner,payload,CAPACITY,DEDUPE_TTL)
+
+    def business_status(self,key):
+        raw=self.r.call("GET","tg:desk:result:"+key)
+        if raw is not None:
+            return json.loads(raw)
+        return {"status":"pending" if self.r.call("EXISTS","tg:desk:seen:"+key) else "unknown"}
+
+    def finish_business(self,job,status,text=""):
+        if status not in ("ready","expired","failed"):
+            raise QueueError("invalid Desk result")
+        # AOF persists the result and stream acknowledgement together.
+        script = """
+        local pending=redis.call('XPENDING',KEYS[1],ARGV[1],ARGV[2],ARGV[2],1)
+        if #pending==0 then return 0 end
+        redis.call('SET',KEYS[4],ARGV[3],'EX',1800)
+        local ack=redis.call('XACK',KEYS[1],ARGV[1],ARGV[2])
+        if ack==0 then return 0 end
+        if redis.call('GET',KEYS[3])==ARGV[2] then redis.call('DEL',KEYS[3]) end
+        redis.call('XDEL',KEYS[1],ARGV[2])
+        redis.call('DEL',KEYS[2])
+        return 1
+        """
+        return self.r.call("EVAL",script,4,STREAM,
+            "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),
+            "tg:desk:result:"+job["target"]["key"],GROUP,job["id"],
+            json.dumps({"status":status,"text":text[:3800]},ensure_ascii=False))
+
     def depth(self):
         return self.r.call("XLEN",STREAM)
 

@@ -470,6 +470,10 @@ def main():
             queue = RedisQueue(os.environ.get("NABUGATE_TELEGRAM_REDIS_SOCKET",
                 "/var/lib/nabugate-telegram-redis/socket/queue.sock"))
             bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue)
+            desk_socket=os.environ.get("NABUGATE_DESK_RELAY_SOCKET","")
+            if desk_socket:
+                from desk_relay import start_relay
+                start_relay(queue,desk_socket)
         else:
             bot = Bot(tg, gateway, users, me["username"], me["id"])
         path = Path(os.environ.get("NABUGATE_TELEGRAM_STATE", "telegram-state.sqlite3"))
