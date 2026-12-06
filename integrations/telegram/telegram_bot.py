@@ -345,13 +345,26 @@ def poll(tg, bot, state_path):
                     ident = update.get("update_id")
                     if type(ident) is not int or ident < offset:
                         continue
-                    offset = ident + 1
-                    db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
-                    db.commit()
-                    try:
-                        bot.dispatch(update)
-                    except Exception:
-                        LOG.warning("Update could not be processed")
+                    if getattr(bot, "durable", False):
+                        # Redis commits the direct job (and its update ID) before
+                        # this polling cursor is advanced. Replays are deduped.
+                        try:
+                            bot.dispatch(update)
+                        except Exception:
+                            LOG.warning("Durable queue unavailable; retaining Telegram cursor")
+                            time.sleep(2)
+                            break
+                        offset = ident + 1
+                        db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
+                        db.commit()
+                    else:
+                        offset = ident + 1
+                        db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
+                        db.commit()
+                        try:
+                            bot.dispatch(update)
+                        except Exception:
+                            LOG.warning("Update could not be processed")
             except ApiError:
                 LOG.warning("Polling unavailable; retrying in 5 seconds")
                 time.sleep(5)
@@ -365,10 +378,17 @@ def main():
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        users = load_ids(os.environ.get("NABUGATE_TELEGRAM_ALLOWED_USERS", ""))
+        public_local = os.environ.get("NABUGATE_TELEGRAM_PUBLIC_LOCAL") == "1"
         tg = Telegram(os.environ.get("NABUGATE_TELEGRAM_BOT_TOKEN", ""))
-        gateway = Gateway(os.environ.get("NABUGATE_TELEGRAM_GATEWAY_KEY", ""),
-                          os.environ.get("NABUGATE_TELEGRAM_MODEL", "nabu-fast"))
+        if public_local:
+            from public_queue import LocalGateway
+            from durable_bot import DurablePublicBot
+            from redis_queue import RedisQueue
+            gateway = LocalGateway()
+        else:
+            users = load_ids(os.environ.get("NABUGATE_TELEGRAM_ALLOWED_USERS", ""))
+            gateway = Gateway(os.environ.get("NABUGATE_TELEGRAM_GATEWAY_KEY", ""),
+                              os.environ.get("NABUGATE_TELEGRAM_MODEL", "nabu-fast"))
         me = tg.call("getMe")
         webhook = tg.call("getWebhookInfo")
         if webhook.get("url"):
@@ -379,15 +399,23 @@ def main():
                 "inline_query_placeholder": "Ask NabuGate...",
                 "needs_inline_query_location": False,
                 "inline_feedback_share_denominator": 0,
-                "supports_guest_queries": True})
+                "supports_guest_queries": True,
+                "can_read_all_group_messages": False})
             me = tg.call("getMe")
         LOG.info("Bot @%s: Inline=%s Guest=%s", me["username"],
                  bool(me.get("supports_inline_queries")), bool(me.get("supports_guest_queries")))
+        if me.get("can_read_all_group_messages"):
+            raise ValueError("Group privacy mode must remain enabled")
         if not (me.get("supports_inline_queries") and me.get("supports_guest_queries")):
             raise ValueError("Enable Inline and Guest modes in BotFather or run --configure")
         if args.check or args.configure:
             return
-        bot = Bot(tg, gateway, users, me["username"], me["id"])
+        if public_local:
+            queue = RedisQueue(os.environ.get("NABUGATE_TELEGRAM_REDIS_SOCKET",
+                "/var/lib/nabugate-telegram-redis/socket/queue.sock"))
+            bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue)
+        else:
+            bot = Bot(tg, gateway, users, me["username"], me["id"])
         path = Path(os.environ.get("NABUGATE_TELEGRAM_STATE", "telegram-state.sqlite3"))
         path.parent.mkdir(parents=True, exist_ok=True)
         poll(tg, bot, str(path))
