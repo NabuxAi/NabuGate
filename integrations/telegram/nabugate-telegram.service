@@ -1,0 +1,25 @@
+[Unit]
+Description=NabuGate Telegram Inline and Guest adapter
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/nabugate-telegram/bot.env
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=nabugate-telegram
+EnvironmentFile=/etc/nabugate-telegram/bot.env
+Environment=NABUGATE_TELEGRAM_STATE=/var/lib/nabugate-telegram/telegram-state.sqlite3
+ExecStart=/usr/bin/python3 -B /opt/nabugate-telegram/telegram_bot.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

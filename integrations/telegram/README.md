@@ -1,0 +1,53 @@
+# NabuGate Telegram
+
+This optional, isolated adapter uses Telegram's official Bot API and NabuGate's
+existing OpenAI-compatible endpoint. No gateway router changes, MTProto login,
+or business-account session is needed.
+
+- Inline: type @<your_bot_username> followed by a query, then select the answer.
+  Inline is a preview only: it never performs side effects. Slow or superseded
+  requests return no result; send an actual mention for longer requests.
+- Guest: send a message tagging the bot (or reply to a previous guest response)
+  in a supported private/group chat. Telegram delivers guest_message and the
+  bot responds once using answerGuestQuery, without joining or reading history.
+- Group/private bot chat: messages explicitly mentioning the bot, /ask, or
+  replies to the bot are answered. Reply context is the selected text/caption
+  only; document/audio/image content is not fetched in this version.
+- This is text assistance (Q&A, translation, drafting, summarization, code
+  explanation). Arbitrary MCP tools, external mutations and private account
+  access are intentionally not exposed. The model is nabu-fast by default.
+
+## Setup
+
+1. Create a dedicated bot in BotFather. Do not reuse a bot whose updates are
+   handled by another app. Enable Inline Mode and Guest Mode in its settings
+   (or run the explicit --configure command). Leave group privacy enabled.
+2. Create a dedicated NabuGate project key, restrict it to the intended chat
+   alias and assign a spending/request limit. Never reuse a general admin key.
+3. Put the values in /etc/nabugate-telegram/bot.env, readable only by root:
+   NABUGATE_TELEGRAM_BOT_TOKEN, NABUGATE_TELEGRAM_GATEWAY_KEY,
+   NABUGATE_TELEGRAM_ALLOWED_USERS (comma-separated verified numeric Telegram
+   user IDs), optionally NABUGATE_TELEGRAM_MODEL=nabu-fast.
+   Do not put secrets in Git or paste them into chats.
+4. Install telegram_bot.py at /opt/nabugate-telegram/telegram_bot.py and
+   nabugate-telegram.service under /etc/systemd/system. Verify with
+   systemd-analyze verify. Load the environment through a root-owned admin
+   shell or a transient unit, then run the script with --check or --configure.
+   Confirm both capabilities via getMe. Never override another webhook.
+5. systemctl daemon-reload; systemctl enable --now nabugate-telegram
+   Only start after configuring all three required settings.
+   Test first in a private chat using a permitted ID, then inline and guest mode.
+6. To stop: systemctl disable --now nabugate-telegram. This does not revoke a
+   token or change other bots.
+
+## Privacy and delivery
+
+Only allowlisted human IDs can initiate work. Replies are scoped to Telegram's
+guest query ID or original chat/message/topic. Inline results are personal and
+uncached by Telegram; an in-memory short-lived cache is scoped to the caller.
+There is a finite concurrency and per-user rate limit, no chat history storage,
+no prompt logs, and no tool execution. Messages explicitly quoted by callers
+are sent to NabuGate and may be processed by its configured upstream providers.
+Results posted in a shared chat are visible to other members. Polling persists
+only the update offset. Crash recovery is at-most-once: a reply can be lost
+but is not blindly re-sent after a restart. One polling instance per bot.
