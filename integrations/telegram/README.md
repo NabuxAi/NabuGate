@@ -82,3 +82,15 @@ surrounding conversation is fetched, and no private account history or
 external tool action is used in guest chats. The only destination for a
 guest answer is its guest_query_id. Media without accessible text is not
 silently interpreted. Direct messages and persistent Redis remain intact.
+
+## Private NabuDesk relay (optional)
+The existing Redis consumer accepts text-only tasks through a dedicated Unix
+socket. No chat credentials, destination or account history reach the model.
+The relay is off unless NABUGATE_DESK_RELAY_SOCKET points to
+/var/lib/nabugate-desk-relay/queue.sock. Provision a private directory owned
+by root with group nabugate-desk-relay, add the service to that supplementary
+group and grant a systemd ReadWritePaths entry for that directory. Mount only
+the socket directory into the authorized Desk worker; never mount the Redis
+socket or bot credentials. A caller uses a random 64-hex key, submit/status/ack.
+One outstanding job per Desk owner, same single GPU consumer, same durable AOF.
+Result is atomically stored with XACK, expires after 30 minutes, removed on ack.

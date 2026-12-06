@@ -92,6 +92,21 @@ class DurablePublicBot(PublicQueuedBot):
             self.running_user=uid
         try:
             remaining=job["expires"]-time.time()
+            if target["kind"]=="business_text":
+                if remaining<1:
+                    self.queue.finish_business(job,"expired","")
+                    return True
+                self.queue.mark(job,"local-running")
+                try:
+                    answer=self.gateway.answer(prompt,min(60,remaining))
+                except Exception:
+                    self.queue.finish_business(job,"failed","")
+                    return True
+                if time.time()>=job["expires"]:
+                    self.queue.finish_business(job,"expired","")
+                else:
+                    self.queue.finish_business(job,"ready",answer)
+                return True
             if remaining<1:
                 self.queue.finish(job,"expired")
                 return True
