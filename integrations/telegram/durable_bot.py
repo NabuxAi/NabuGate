@@ -151,7 +151,7 @@ class DurablePublicBot(PublicQueuedBot):
                     return True
                 self.queue.mark(job,"local-running")
                 try:
-                    answer=self.gateway.answer(prompt,min(60,remaining))
+                    answer=self.gateway.answer(prompt,min(90,max(1,remaining-5)))
                 except Exception:
                     self.queue.finish_business(job,"failed","")
                     return True
@@ -172,9 +172,9 @@ class DurablePublicBot(PublicQueuedBot):
             try:
                 if target.get("welcome") and private:
                     answer = {
-                        "fa": "به NabuGate خوش آمدید!\n\nسؤال خود را همین‌جا بفرستید. پاسخ‌ها با مدل Qwen محلی و صف پایدار پردازش می‌شوند.\nدر گفتگوهای دیگر نیز @"+self.username+" و درخواست خود را بنویسید.\nاتصال حساب NabuGate هنوز فعال نشده است.",
-                        "ar": "مرحباً بك في NabuGate!\n\nأرسل سؤالك هنا. يستخدم البوت نموذج Qwen المحلي وقائمة انتظار دائمة.\nيمكنك أيضاً كتابة @"+self.username+" في محادثات أخرى.\nربط حساب NabuGate غير متاح حالياً."
-                    }.get(target.get("lang"), "Welcome to NabuGate!\n\nSend your question here to use local Qwen through the persistent queue. Type @"+self.username+" followed by your request in another chat for inline results.\nNabuGate account linking is not available yet.")
+                        "fa": "به NabuGate خوش آمدید!\n\nسؤال خود را همین‌جا بفرستید. پاسخ‌ها با مدل Qwen محلی و صف پایدار پردازش می‌شوند.\nبرای Inline در گفتگوهای دیگر @"+self.username+" و سؤال را بنویسید. برای تگ و پاسخ در چت شخصی، حساب خود را در https://desk.nabuxai.com به NabuDesk متصل و گفتگوهای مجاز را انتخاب کنید.\nنمونه: خلاصه کن، ترجمه کن، بازنویسی کن یا یک برنامه قدم‌به‌قدم بنویس.\nاتصال حساب NabuGate هنوز فعال نشده است.",
+                        "ar": "مرحباً بك في NabuGate!\n\nأرسل سؤالك هنا. يستخدم البوت نموذج Qwen المحلي وقائمة انتظار دائمة.\nللنتائج المضمنة اكتب @"+self.username+" وسؤالك. لاستخدام المساعد داخل محادثاتك الخاصة اربط حسابك بـ NabuDesk عبر https://desk.nabuxai.com وحدد المحادثات المسموح بها.\nربط حساب NabuGate غير متاح حالياً."
+                    }.get(target.get("lang"), "Welcome to NabuGate!\n\nSend your question here to use local Qwen through the persistent queue. Type @"+self.username+" followed by your request in another chat for inline results. To invoke the assistant directly in your other private chats, connect your own Telegram account to NabuDesk at https://desk.nabuxai.com and choose allowed chats.\nTry: summarize, translate, rewrite, or make a step-by-step plan.\nNabuGate account linking is not available yet.")
                 elif command in ACCOUNT_COMMANDS:
                     if not private:
                         answer="Manage your account in the private bot chat."
@@ -185,7 +185,7 @@ class DurablePublicBot(PublicQueuedBot):
                 elif self.accounts and (private or prompt.startswith("/use ")):
                     answer=self.accounts.answer(uid,prompt,self.gateway,min(60,remaining),private)
                 else:
-                    answer=self.gateway.answer(prompt,min(60,remaining))
+                    answer=self.gateway.answer(prompt,min(90,max(1,remaining-5)))
             except Exception:
                 # A timed-out paid/account operation is ambiguous, not safe to
                 # repeat. For local work, a failure response is explicit.
@@ -198,7 +198,10 @@ class DurablePublicBot(PublicQueuedBot):
                 return True
             self.queue.mark(job,"sending")
             try:
-                self.reply(target,answer)
+                if target.get("welcome") or command in ACCOUNT_COMMANDS:
+                    self.reply(target,answer)
+                else:
+                    self.rich_reply(target,answer)
             except Exception:
                 if target["kind"]=="guest":
                     LOG.warning("Guest reply delivery not confirmed")

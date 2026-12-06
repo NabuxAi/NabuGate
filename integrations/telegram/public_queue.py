@@ -8,7 +8,8 @@ import threading
 import time
 from collections import OrderedDict, deque
 
-from telegram_bot import ApiError, SYSTEM, article, http_json, message_prompt, sender_id
+from telegram_bot import ApiError, SYSTEM, article, rich_article, http_json, message_prompt, sender_id
+from rich_text import bounded_text, rich_and_legacy
 
 MAX_WAITING = 24
 DIRECT_TTL = 180
@@ -23,13 +24,15 @@ class LocalGateway:
             "messages": [{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": prompt[:4000]}],
             "stream": False, "think": False, "keep_alive": "2m",
-            "options": {"num_ctx": 4096, "num_predict": 384, "temperature": 0.3}
+            "options": {"num_ctx": 4096, "num_predict": 384 if timeout <= 8 else 1536, "temperature": 0.3}
         }, {}, timeout)
         msg = result.get("message") or {}
         text = msg.get("content")
         if not result.get("done") or not isinstance(text, str) or not text.strip():
             raise ApiError("Local model returned no answer")
-        return text.strip()[:3800]
+        if result.get("done_reason")=="length":
+            text=text.rstrip()+"\n\n… [Output limit reached]"
+        return bounded_text(text)
 
 class PublicQueuedBot:
     def __init__(self, tg, gateway, username, bot_id, start_worker=True):
@@ -65,6 +68,39 @@ class PublicQueuedBot:
         if target.get("topic") is not None:
             body["message_thread_id"] = target["topic"]
         return self.tg.call("sendMessage", body, timeout=8)
+
+    def rich_reply(self, target, text):
+        kind=target["kind"]
+        if kind in ("inline","guest"):
+            method="answerInlineQuery" if kind=="inline" else "answerGuestQuery"
+            body=({"inline_query_id":target["id"],"results":[rich_article(text)],"is_personal":True,"cache_time":0}
+                  if kind=="inline" else {"guest_query_id":target["id"],"result":rich_article(text)})
+            try:
+                return self.tg.call(method,body,timeout=4 if kind=="inline" else 8)
+            except ApiError as e:
+                if str(e) not in ("HTTP 400","HTTP 404"):raise
+                # One final answer only. Explicitly disclose fallback truncation.
+                _,parts=rich_and_legacy(text)
+                legacy=parts[0]
+                if len(parts)>1:legacy+="\n… [Compatibility limit reached. Ask for the next part.]"
+                result=article(text)
+                result["input_message_content"]={"message_text":legacy,"parse_mode":"HTML","link_preview_options":{"is_disabled":True}}
+                if kind=="inline":body["results"]=[result]
+                else:body["result"]=result
+                return self.tg.call(method,body,timeout=4 if kind=="inline" else 8)
+        rich,parts=rich_and_legacy(text)
+        body={"chat_id":target["chat"],"reply_parameters":{"message_id":target["id"]}}
+        if target.get("topic") is not None:body["message_thread_id"]=target["topic"]
+        try:
+            return self.tg.call("sendRichMessage",{**body,"rich_message":rich},timeout=8)
+        except ApiError as e:
+            # Only retry a definitive rejection, never an ambiguous send.
+            if str(e) not in ("HTTP 400","HTTP 404"):raise
+        result=None
+        for part in parts:
+            result=self.tg.call("sendMessage",{**body,"text":part,"parse_mode":"HTML",
+                "link_preview_options":{"is_disabled":True}},timeout=8)
+        return result
 
     def safe_reply(self, target, text):
         try:
@@ -157,7 +193,10 @@ class PublicQueuedBot:
                     self.cv.notify()
                     return
         if reply is not None:
-            self.safe_reply(target, reply)
+            if inline and reply:
+                try:self.rich_reply(target,reply)
+                except Exception:pass
+            else:self.safe_reply(target,reply)
 
     def take(self, block=True):
         with self.cv:
@@ -207,7 +246,10 @@ class PublicQueuedBot:
                         self.cache.popitem(last=False)
                 newer = inline and uid in self.inline
             if not newer and time.monotonic()-received <= ttl:
-                self.safe_reply(target, text)
+                if inline and text:
+                    try:self.rich_reply(target,text)
+                    except Exception:pass
+                else:self.safe_reply(target,text)
         finally:
             with self.cv:
                 self.running_user = None

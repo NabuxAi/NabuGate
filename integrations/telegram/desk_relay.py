@@ -9,6 +9,7 @@ import re
 import socketserver
 import stat
 import threading
+from rich_text import rich_and_legacy
 
 LOG = logging.getLogger("nabugate-telegram")
 KEY = re.compile(r"[a-f0-9]{64}")
@@ -38,6 +39,10 @@ class Handler(socketserver.StreamRequestHandler):
                 result=q.enqueue_business(owner,key,prompt)
             elif action=="status" and set(obj)=={"action","key"}:
                 result=q.business_status(key)
+                if result.get("status")=="ready" and result.get("text"):
+                    rich,parts=rich_and_legacy(result["text"],header="[NabuGate · AI]")
+                    result["rich_message"]=rich
+                    result["legacy_parts"]=parts
             elif action=="ack" and set(obj)=={"action","key"}:
                 q.r.call("DEL","tg:desk:result:"+key)
                 result={"status":"ok"}
