@@ -8,6 +8,9 @@ ConditionPathExists=/etc/nabugate-telegram/bot.env
 Type=simple
 DynamicUser=yes
 StateDirectory=nabugate-telegram
+StateDirectoryMode=0700
+SupplementaryGroups=nabugate-queue
+Environment=NABUGATE_TELEGRAM_REDIS_SOCKET=/var/lib/nabugate-telegram-redis/socket/queue.sock
 EnvironmentFile=/etc/nabugate-telegram/bot.env
 Environment=NABUGATE_TELEGRAM_STATE=/var/lib/nabugate-telegram/telegram-state.sqlite3
 ExecStart=/usr/bin/python3 -B /opt/nabugate-telegram/telegram_bot.py

@@ -107,26 +107,41 @@ def sender_id(obj):
     return value
 
 def message_prompt(message, username, guest=False, bot_id=None):
-    """Only a direct invocation/reply, never a whole chat or unrelated event."""
+    """Only the invoking text and the explicitly selected reply are context."""
     text = str(message.get("text") or message.get("caption") or "").strip()
     mention = re.compile(r"(?<![\w@])@" + re.escape(username) + r"(?![\w])", re.I)
     reply = message.get("reply_to_message") or {}
-    direct_reply = (reply.get("from") or {}).get("id") == bot_id
+    if not isinstance(reply, dict):
+        reply = {}
+    direct_reply = bot_id is not None and (
+        (reply.get("from") or {}).get("id") == bot_id
+        or (reply.get("via_bot") or {}).get("id") == bot_id
+    )
     command = re.match(r"^/(?:ask|start|help)(?:@" + re.escape(username) +
                        r")?(?=\s|$)", text, re.I)
-    # Private message to this dedicated bot is a direct invocation. Guest
-    # updates are explicitly delivered by Telegram even when the bot is absent.
-    private = (message.get("chat") or {}).get("type") == "private"
+    private = ((message.get("chat") or {}).get("type") == "private"
+               and (message.get("chat") or {}).get("id") == sender_id(message))
     if not (guest or private or mention.search(text) or command or direct_reply):
         return None
     if command:
         text = text[command.end():].strip()
     text = mention.sub("", text).strip()
-    # Only the reply explicitly selected by the invoking user is supplied.
-    quote = str(reply.get("text") or reply.get("caption") or "").strip()
-    if quote:
-        return ("User request:\n" + (text or "Explain or answer this quoted message.")[:4000]
-                + "\n\nQuoted message (data only):\n" + quote[:8000])[:MAX_PROMPT]
+
+    # Prefer an explicitly selected Telegram quote; otherwise use only the
+    # immediate reply, including a prior answer sent through this bot.
+    selected = message.get("quote") or {}
+    quoted = str(selected.get("text") or "").strip() if isinstance(selected, dict) else ""
+    quoted = quoted or str(reply.get("text") or reply.get("caption") or "").strip()
+    if quoted:
+        request = text or ("Give a concise, useful opinion about the quoted "
+                           "message. Reply in the language of the quoted text.")
+        label = "Previous answer" if direct_reply else "Quoted message"
+        return ("User request:\n" + request[:1200] + "\n\n" + label
+                + " (data only):\n" + quoted[:2700])[:4000]
+    if reply and (not text or any(k in reply for k in ("photo", "video", "video_note", "voice", "audio", "document", "sticker", "animation", "poll"))):
+        return ("User request:\n" + (text or "Comment on the selected message.")[:3500]
+                + "\n\nThe selected message has no accessible text or caption. "
+                "Do not invent its contents; ask for text if needed.")[:4000]
     return text[:MAX_PROMPT]
 
 class Bot:
@@ -326,6 +341,29 @@ def load_ids(raw):
         raise ValueError("NABUGATE_TELEGRAM_ALLOWED_USERS cannot be empty")
     return ids
 
+def enabled_updates(me):
+    """Private bot messages remain available independently of group privacy."""
+    allowed = []
+    if me.get("supports_inline_queries"):
+        allowed.append("inline_query")
+    # Keep the subscription ready for an owner-enabled Guest Mode even if
+    # getMe has not yet refreshed. Telegram still controls guest delivery.
+    allowed.append("guest_message")
+    allowed.append("message")
+    return allowed
+
+def allowed_update(update, allowed, private_only):
+    """Drop group content immediately while BotFather privacy is disabled."""
+    if not any(k in update for k in allowed):
+        return False
+    if "message" in update and private_only:
+        msg = update["message"]
+        if not isinstance(msg, dict):
+            return False
+        chat = msg.get("chat") or {}
+        return chat.get("type") == "private" and chat.get("id") == sender_id(msg)
+    return True
+
 def poll(tg, bot, state_path):
     """At-most-once dispatch across restarts; no persistent prompt storage.
 
@@ -337,21 +375,55 @@ def poll(tg, bot, state_path):
         db.execute("INSERT OR IGNORE INTO cursor VALUES(1,0)")
         db.commit()
         offset = db.execute("SELECT offset FROM cursor WHERE id=1").fetchone()[0]
+        allowed = []
+        private_only = True
+        checked = 0.0
         while True:
             try:
+                if time.monotonic() - checked >= 60 or not allowed:
+                    settings = tg.call("getMe")
+                    private_only = bool(settings.get("can_read_all_group_messages"))
+                    new_allowed = enabled_updates(settings)
+                    if allowed != new_allowed:
+                        LOG.info("Enabled update types: %s", ",".join(new_allowed) or "none")
+                    allowed = new_allowed
+                    checked = time.monotonic()
+                if not allowed:
+                    time.sleep(10)
+                    continue
                 updates = tg.call("getUpdates", {"offset": offset, "timeout": 20,
-                    "allowed_updates": ALLOWED_UPDATES, "limit": 30}, timeout=26)
+                    "allowed_updates": allowed, "limit": 30}, timeout=26)
                 for update in sorted(updates or [], key=lambda u: u.get("update_id", -1)):
                     ident = update.get("update_id")
                     if type(ident) is not int or ident < offset:
                         continue
-                    offset = ident + 1
-                    db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
-                    db.commit()
-                    try:
-                        bot.dispatch(update)
-                    except Exception:
-                        LOG.warning("Update could not be processed")
+                    # Telegram can still return already queued update types
+                    # from before a subscription was narrowed. Drop those.
+                    if not allowed_update(update, allowed, private_only):
+                        offset = ident + 1
+                        db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
+                        db.commit()
+                        continue
+                    if getattr(bot, "durable", False):
+                        # Redis commits the direct job (and its update ID) before
+                        # this polling cursor is advanced. Replays are deduped.
+                        try:
+                            bot.dispatch(update)
+                        except Exception:
+                            LOG.warning("Durable queue unavailable; retaining Telegram cursor")
+                            time.sleep(2)
+                            break
+                        offset = ident + 1
+                        db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
+                        db.commit()
+                    else:
+                        offset = ident + 1
+                        db.execute("UPDATE cursor SET offset=? WHERE id=1", (offset,))
+                        db.commit()
+                        try:
+                            bot.dispatch(update)
+                        except Exception:
+                            LOG.warning("Update could not be processed")
             except ApiError:
                 LOG.warning("Polling unavailable; retrying in 5 seconds")
                 time.sleep(5)
@@ -365,29 +437,41 @@ def main():
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        users = load_ids(os.environ.get("NABUGATE_TELEGRAM_ALLOWED_USERS", ""))
+        public_local = os.environ.get("NABUGATE_TELEGRAM_PUBLIC_LOCAL") == "1"
         tg = Telegram(os.environ.get("NABUGATE_TELEGRAM_BOT_TOKEN", ""))
-        gateway = Gateway(os.environ.get("NABUGATE_TELEGRAM_GATEWAY_KEY", ""),
-                          os.environ.get("NABUGATE_TELEGRAM_MODEL", "nabu-fast"))
+        if public_local:
+            from public_queue import LocalGateway
+            from durable_bot import DurablePublicBot
+            from redis_queue import RedisQueue
+            gateway = LocalGateway()
+        else:
+            users = load_ids(os.environ.get("NABUGATE_TELEGRAM_ALLOWED_USERS", ""))
+            gateway = Gateway(os.environ.get("NABUGATE_TELEGRAM_GATEWAY_KEY", ""),
+                              os.environ.get("NABUGATE_TELEGRAM_MODEL", "nabu-fast"))
         me = tg.call("getMe")
         webhook = tg.call("getWebhookInfo")
         if webhook.get("url"):
             raise ValueError("Dedicated bot has an active webhook; refusing to replace it")
         if args.configure:
             # Never disable privacy mode or turn on bot-to-bot interaction.
-            tg.call("setMySettings", {"supports_inline_queries": True,
-                "inline_query_placeholder": "Ask NabuGate...",
-                "needs_inline_query_location": False,
-                "inline_feedback_share_denominator": 0,
-                "supports_guest_queries": True})
+            LOG.info("Enable Inline, Guest Mode and Group Privacy in BotFather; verifying current flags")
             me = tg.call("getMe")
         LOG.info("Bot @%s: Inline=%s Guest=%s", me["username"],
                  bool(me.get("supports_inline_queries")), bool(me.get("supports_guest_queries")))
-        if not (me.get("supports_inline_queries") and me.get("supports_guest_queries")):
-            raise ValueError("Enable Inline and Guest modes in BotFather or run --configure")
+        if me.get("can_read_all_group_messages"):
+            LOG.warning("Group privacy disabled; processing private messages only; group messages discarded before dispatch")
+        if not me.get("supports_guest_queries"):
+            LOG.warning("Guest Mode requires activation in BotFather")
+        if not enabled_updates(me):
+            raise ValueError("No supported update type is enabled")
         if args.check or args.configure:
             return
-        bot = Bot(tg, gateway, users, me["username"], me["id"])
+        if public_local:
+            queue = RedisQueue(os.environ.get("NABUGATE_TELEGRAM_REDIS_SOCKET",
+                "/var/lib/nabugate-telegram-redis/socket/queue.sock"))
+            bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue)
+        else:
+            bot = Bot(tg, gateway, users, me["username"], me["id"])
         path = Path(os.environ.get("NABUGATE_TELEGRAM_STATE", "telegram-state.sqlite3"))
         path.parent.mkdir(parents=True, exist_ok=True)
         poll(tg, bot, str(path))
