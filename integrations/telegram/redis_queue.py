@@ -6,6 +6,7 @@ Do not connect this adapter to a shared Redis instance.
 import json
 import socket
 import time
+from rich_text import bounded_text
 
 STREAM = "tg:jobs"
 GROUP = "workers"
@@ -187,7 +188,7 @@ class RedisQueue:
         return self.r.call("EVAL",script,5,STREAM,
             "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),
             "tg:desk:result:"+job["target"]["key"],"tg:timing",GROUP,job["id"],
-            json.dumps({"status":status,"text":text[:3800]},ensure_ascii=False),elapsed_ms(job))
+            json.dumps({"status":status,"text":bounded_text(text)},ensure_ascii=False),elapsed_ms(job))
 
     def depth(self):
         return self.r.call("XLEN",STREAM)

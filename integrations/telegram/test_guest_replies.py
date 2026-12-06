@@ -32,7 +32,7 @@ class GuestReplies(unittest.TestCase):
         self.assertEqual(method,"answerGuestQuery")
         self.assertEqual(body["guest_query_id"],target["id"])
         self.assertNotIn("chat_id",body)
-        self.assertEqual(body["result"]["input_message_content"]["message_text"],"synthetic result")
+        self.assertEqual(body["result"]["input_message_content"]["rich_message"]["html"],"<p>synthetic result</p>")
         return prompt
 
     def test_mention_only_requests_opinion(self):

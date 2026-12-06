@@ -31,7 +31,7 @@ class Notices(unittest.TestCase):
             q.claim.return_value=job
             self.assertTrue(bot.process_direct())
             self.assertEqual(tg.call.call_args.args[1]["reply_parameters"]["message_id"],i)
-            self.assertEqual(tg.call.call_args.args[1]["text"],"answer")
+            self.assertEqual(tg.call.call_args.args[1]["rich_message"]["html"],"<p>answer</p>")
         self.assertEqual(model.answer.call_count,3)
     def test_expired_message_gets_notice(self):
         q,tg,model=Mock(),Mock(),Mock()

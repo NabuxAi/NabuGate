@@ -97,3 +97,14 @@ Result is atomically stored with XACK, expires after 30 minutes, removed on ack.
 
 ## Multiple requests and queue estimates
 The durable stream accepts up to eight outstanding requests per caller (12 new requests per minute), bounded globally by capacity and the reply deadline. Normal bot messages receive an immediate queue position and estimated time to completion. The estimate uses the last measured service-time exponential average (initial 20 seconds); it is not a guarantee. Guest queries only get their final answer, because they cannot be answered twice. Inline behavior is unchanged. The Desk relay submit/status responses expose the same position and estimated_seconds; old status-only callers remain compatible. Existing stream entries survive the upgrade without conversion or deletion.
+
+## Native Telegram rich responses
+Local Qwen retains the tested 4096-token context and generates up to 1536
+output tokens for queued text jobs (384 for latency-sensitive inline previews).
+Text is bounded to 16000 characters and 30000 UTF-8 bytes, with an explicit
+limit marker if exceeded. Native Rich HTML is constructed from text-only
+Markdown; never pass through arbitrary HTML or remote media. Normal, guest,
+inline and Desk responses share the renderer. A definitive 400/404 rich
+rejection falls back to ordinary Telegram HTML; normal and Desk replies can
+span multiple messages. An ambiguous send is never blindly repeated.
+Rich reply context uses visible text only.
