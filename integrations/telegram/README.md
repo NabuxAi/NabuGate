@@ -51,3 +51,34 @@ are sent to NabuGate and may be processed by its configured upstream providers.
 Results posted in a shared chat are visible to other members. Polling persists
 only the update offset. Crash recovery is at-most-once: a reply can be lost
 but is not blindly re-sent after a restart. One polling instance per bot.
+
+## Public local-only mode
+Set NABUGATE_TELEGRAM_PUBLIC_LOCAL=1 on Nabux with a dedicated bot token. This explicitly permits all human users and uses the fixed private Windows Ollama tunnel, not the shared NabuGate paid model aliases. The durable public worker described below uses Redis Streams for pending direct requests. Inline previews remain short-lived and lower priority. No account data, tools, or cloud fallback are available. The upstream Ollama GPU is shared with other authorized local workloads.
+
+## Durable public queue (supersedes earlier RAM-only direct queue)
+Dedicated Redis 7 Streams, single consumer, appendonly yes / appendfsync always,
+noeviction; Unix socket only. Up to 512 accepted direct jobs. Pending direct
+requests and Telegram update-ID deduplication survive ordinary bot/Redis
+restarts. Telegram polling cursor is committed only after durable acceptance.
+Direct jobs expire after 30 minutes, Guest after 3 minutes; inline previews
+remain ephemeral and are skipped during a direct backlog. At most one
+outstanding direct job per user. Local jobs interrupted before sending can
+resume; ambiguous account-billed work or Telegram delivery is recorded as
+needs_review instead of replayed. Completed entries are removed; only aggregate
+status counts remain (AOF may retain prior data until rewritten). Protect the
+data directory and do not expose the Unix socket to other services.
+Single GPU worker does not imply high inference throughput or high availability
+against loss of the entire host/volume.
+
+## Guest reply chains
+Enable Guest Mode in the official BotFather Mini App for @NabuGateBot.
+The subscription is ready even while getMe's feature flag is stale, but
+Telegram itself must authorize and deliver guest queries. Reply to any
+message and send an explicit mention; with no question, the bot offers a
+short opinion in the quoted text's language. Reply to a previous guest
+answer and tag the bot again to summarize, translate, rewrite or continue.
+An explicitly selected quote takes precedence over the whole reply. No
+surrounding conversation is fetched, and no private account history or
+external tool action is used in guest chats. The only destination for a
+guest answer is its guest_query_id. Media without accessible text is not
+silently interpreted. Direct messages and persistent Redis remain intact.
