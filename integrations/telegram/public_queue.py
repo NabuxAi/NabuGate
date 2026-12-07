@@ -3,6 +3,7 @@ No privileged tools, shared CRM data, or cloud fallbacks. Pending prompts are
 held in memory only, bounded by capacity and TTL. No Telegram bodies logged.
 """
 import hashlib
+import base64
 import json
 import threading
 import time
@@ -19,10 +20,18 @@ MAX_USERS = 1024
 class LocalGateway:
     """Fixed private SSH tunnel; no credentials or fallback to paid APIs."""
     def answer(self, prompt, timeout):
+        return self._answer({"role":"user","content":prompt[:4000]},timeout)
+
+    def answer_image(self,prompt,image,timeout):
+        from private_media import valid_photo_bytes
+        if not valid_photo_bytes(image):raise ApiError("Invalid image")
+        return self._answer({"role":"user","content":prompt[:1800],
+                             "images":[base64.b64encode(image).decode("ascii")]},timeout)
+
+    def _answer(self,message,timeout):
         result = http_json("http://127.0.0.1:18434/api/chat", {
             "model": "qwen3.5:4b",
-            "messages": [{"role": "system", "content": SYSTEM},
-                         {"role": "user", "content": prompt[:4000]}],
+            "messages": [{"role": "system", "content": SYSTEM},message],
             "stream": False, "think": False, "keep_alive": "2m",
             "options": {"num_ctx": 4096, "num_predict": 384 if timeout <= 8 else 1536, "temperature": 0.3}
         }, {}, timeout)

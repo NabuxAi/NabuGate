@@ -62,12 +62,34 @@ class Telegram:
         if not re.fullmatch(r"\d+:[A-Za-z0-9_-]{20,}", token):
             raise ValueError("Invalid dedicated Telegram bot token")
         self.base = "https://api.telegram.org/bot" + token + "/"
+        self.file_base = "https://api.telegram.org/file/bot" + token + "/"
 
     def call(self, method, data=None, timeout=12):
         body = http_json(self.base + method, data or {}, {}, timeout)
         if not body.get("ok"):
             raise ApiError("Telegram API rejected " + method)
         return body.get("result")
+
+    def download_photo(self,file_id):
+        from private_media import valid_id,valid_photo_bytes,MAX_PHOTO_BYTES
+        if not valid_id(file_id):raise ApiError("Invalid photo reference")
+        result=self.call("getFile",{"file_id":file_id},timeout=8)
+        if not isinstance(result,dict):raise ApiError("Photo unavailable")
+        path=result.get("file_path")
+        size=result.get("file_size")
+        if size is not None and (type(size) is not int or not 0<size<=MAX_PHOTO_BYTES):
+            raise ApiError("Photo exceeds local size limit")
+        if not isinstance(path,str) or len(path)>240 or not re.fullmatch(r"photos/[A-Za-z0-9_.-]+",path) or ".." in path:
+            raise ApiError("Invalid Telegram photo path")
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,*args,**kwargs):return None
+        try:
+            with urllib.request.build_opener(NoRedirect()).open(self.file_base+path,timeout=10) as response:
+                data=response.read(MAX_PHOTO_BYTES+1)
+        except (OSError,ValueError):
+            raise ApiError("Photo download unavailable") from None
+        if not valid_photo_bytes(data):raise ApiError("Unsupported or oversized photo")
+        return data
 
 class Gateway:
     def __init__(self, key, model="nabu-fast"):

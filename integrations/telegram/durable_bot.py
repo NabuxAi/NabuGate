@@ -9,6 +9,7 @@ from public_queue import PublicQueuedBot
 from telegram_bot import message_prompt, sender_id
 from redis_queue import QueueError, RedisQueue
 from personal_state import parse_command, is_private, COMMANDS
+from private_media import selected_photo, photo_prompt, valid_id
 
 LOG=logging.getLogger("nabugate-telegram")
 
@@ -116,8 +117,21 @@ class DurablePublicBot(PublicQueuedBot):
             prompt = "Welcome"
         if guest and not prompt.strip():
             prompt = "Ask what help is needed, in the caller's language."
-        prompt=(prompt or "Explain how to ask NabuGate a question.")[:4000]
         lang=str((msg.get("from") or {}).get("language_code") or "en").split("-",1)[0].lower()
+        if is_private(uid,target) and not local_command and not target.get("welcome") and first not in ACCOUNT_COMMANDS:
+            photo=selected_photo(msg)
+            if photo is False:
+                self.safe_reply(target,{"fa":"لطفاً عکس کوچک‌تر (حداکثر ۲ مگابایت) بفرست.",
+                    "ar":"أرسل صورة أصغر (حتى ٢ ميغابايت)."}.get(lang,"Please send a smaller photo (up to 2 MB)."))
+                return
+            if photo:
+                target["photo_id"]=photo
+                prompt=photo_prompt(msg,lang)
+            elif any(k in msg for k in ("voice","audio","video","video_note","document")):
+                self.safe_reply(target,{"fa":"فعلاً متن و عکس در چت خصوصی قابل پردازش‌اند. صوت، ویدیو و فایل هنوز فعال نشده‌اند.",
+                    "ar":"يدعم المساعد النص والصور حالياً. الصوت والفيديو والملفات غير مفعلة بعد."}.get(lang,"Private text and photos are supported. Audio, video and documents are not enabled yet."))
+                return
+        prompt=(prompt or "Explain how to ask NabuGate a question.")[:4000]
         if lang not in ("fa","ar") and re.search(r"[پچژگکی]",prompt):
             lang="fa"
         if target["kind"]=="message":
@@ -185,7 +199,8 @@ class DurablePublicBot(PublicQueuedBot):
             command=prompt.split(None,1)[0].lower() if prompt.strip() else ""
             # Account turns may bill or save state. Do not replay those after
             # a crash. Local inference without a linked account is replayable.
-            linked=self.accounts is not None and (private or prompt.startswith("/use "))
+            photo_id=target.get("photo_id") if private else None
+            linked=self.accounts is not None and not photo_id and (private or prompt.startswith("/use "))
             self.queue.mark(job,"linked-running" if linked else "local-running")
             try:
                 if personal_command in COMMANDS:
@@ -196,6 +211,8 @@ class DurablePublicBot(PublicQueuedBot):
                         "fa": "به NabuGate خوش آمدید!\n\nسؤال خود را همین‌جا بفرستید. پاسخ‌ها با مدل Qwen محلی و صف پایدار پردازش می‌شوند.\nبرای Inline در گفتگوهای دیگر @"+self.username+" و سؤال را بنویسید. برای تگ و پاسخ در چت شخصی، حساب خود را در https://desk.nabuxai.com به NabuDesk متصل و گفتگوهای مجاز را انتخاب کنید.\nنمونه: خلاصه کن، ترجمه کن، بازنویسی کن یا یک برنامه قدم‌به‌قدم بنویس.\nاتصال حساب NabuGate هنوز فعال نشده است.",
                         "ar": "مرحباً بك في NabuGate!\n\nأرسل سؤالك هنا. يستخدم البوت نموذج Qwen المحلي وقائمة انتظار دائمة.\nللنتائج المضمنة اكتب @"+self.username+" وسؤالك. لاستخدام المساعد داخل محادثاتك الخاصة اربط حسابك بـ NabuDesk عبر https://desk.nabuxai.com وحدد المحادثات المسموح بها.\nربط حساب NabuGate غير متاح حالياً."
                     }.get(target.get("lang"), "Welcome to NabuGate!\n\nSend your question here to use local Qwen through the persistent queue. Type @"+self.username+" followed by your request in another chat for inline results. To invoke the assistant directly in your other private chats, connect your own Telegram account to NabuDesk at https://desk.nabuxai.com and choose allowed chats.\nTry: summarize, translate, rewrite, or make a step-by-step plan.\nNabuGate account linking is not available yet.")
+                    answer+="\n\n"+{"fa":"در همین چت خصوصی عکس بفرست یا روی عکس ریپلای کن. تحلیل با Qwen محلی انجام می‌شود و عکس در حافظه شخصی ثبت نمی‌شود.",
+                        "ar":"أرسل صورة في هذه المحادثة الخاصة أو رد عليها. يتم تحليلها بواسطة Qwen المحلي ولا تحفظ في الذاكرة الشخصية."}.get(target.get("lang"),"Send a photo in this private chat or reply to one. Local Qwen analyzes it; the image is not saved in personal memory.")
                     if self.personal is not None:
                         answer+="\n\n"+self.personal.command(uid,"/settings","",job.get("update_id"),target.get("lang","en"))
                 elif command in ACCOUNT_COMMANDS:
@@ -205,6 +222,14 @@ class DurablePublicBot(PublicQueuedBot):
                         answer=self.accounts.command(uid,prompt)
                     else:
                         answer="Account linking is not available yet. Local Qwen is available."
+                elif photo_id:
+                    if not valid_id(photo_id):raise ValueError("Invalid photo reference")
+                    image=self.tg.download_photo(photo_id)
+                    budget=job["expires"]-time.time()-5
+                    if budget<1:raise ValueError("Photo expired")
+                    answer=self.gateway.answer_image(prompt,image,min(90,budget))
+                    del image
+                    # Media and media-derived responses never enter personal history.
                 elif self.accounts and (private or prompt.startswith("/use ")):
                     answer=self.accounts.answer(uid,prompt,self.gateway,min(60,remaining),private)
                 else:
