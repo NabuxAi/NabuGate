@@ -128,6 +128,26 @@ class PersistentFIFO(unittest.TestCase):
         self.assertEqual(self.q.business_status(b)["position"],1)
         self.assertEqual(self.q.r.call("HGET","tg:timing","samples"),"1")
 
+    def test_voice_retry_survives_restart_without_blocking_text(self):
+        key="c"*64
+        self.assertEqual(self.q.enqueue_business_voice("123",key,"fa")["status"],"accepted")
+        voice=self.q.claim()
+        self.q.mark(voice,"local-running")
+        self.q.defer(voice)
+        self.assertEqual(self.submit(99,456)["status"],"accepted")
+        self.stop();self.start()
+        other=self.q.claim()
+        self.assertEqual(other["update_id"],99)
+        self.q.finish(other,"delivered")
+        self.assertIsNone(self.q.claim())
+        self.q.r.call("ZADD","tg:retry",time.time()-1,voice["id"])
+        retried=self.q.claim()
+        self.assertEqual(retried["id"],voice["id"])
+        self.q.finish_business(retried,"ready","**literal**")
+        self.assertEqual(self.q.business_status(key),{"status":"ready","text":"**literal**","plain":True})
+        self.assertEqual(self.q.r.call("ZCARD","tg:retry"),0)
+        self.assertEqual(self.q.depth(),0)
+
     def test_guest_deadline_and_per_minute_limit(self):
         self.q.r.call("HSET","tg:timing","service_ms",90000)
         self.assertEqual(self.submit(1,123,"guest")["status"],"accepted")

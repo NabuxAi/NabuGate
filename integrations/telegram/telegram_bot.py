@@ -523,16 +523,18 @@ def main():
                 "/var/lib/nabugate-telegram-redis/socket/queue.sock"))
             from personal_state import PersonalState
             personal=PersonalState(path.with_name("personal-state.sqlite3"))
-            from voice_transcript import WhisperClient
-            speech=WhisperClient.from_env()
+            from windows_speech import WindowsSpeech
+            from voice_spool import VoiceSpool
+            speech=WindowsSpeech.from_env()
+            spool=VoiceSpool(path.with_name("desk-voice-spool"))
             LOG.info("Private voice transcription: %s","enabled" if speech else "disabled")
-            bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue,personal=personal,speech=speech)
+            bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue,personal=personal,speech=speech,spool=spool)
             from reminders import run as run_reminders
             threading.Thread(target=run_reminders,args=(personal,tg),name="private-reminders",daemon=True).start()
             desk_socket=os.environ.get("NABUGATE_DESK_RELAY_SOCKET","")
             if desk_socket:
                 from desk_relay import start_relay
-                start_relay(queue,desk_socket)
+                start_relay(queue,desk_socket,spool)
         else:
             bot = Bot(tg, gateway, users, me["username"], me["id"])
         poll(tg, bot, str(path))

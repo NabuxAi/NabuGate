@@ -11,6 +11,8 @@ from redis_queue import QueueError, RedisQueue
 from personal_state import parse_command, is_private, COMMANDS
 from private_media import selected_photo, photo_prompt, valid_id
 from voice_transcript import selected_voice
+from windows_speech import WindowsUnavailable,transcript_heading,voice_failure
+from telegram_bot import ApiError
 
 LOG=logging.getLogger("nabugate-telegram")
 
@@ -57,12 +59,13 @@ def queue_notice(info,lang):
 class DurablePublicBot(PublicQueuedBot):
     durable=True
 
-    def __init__(self,tg,gateway,username,bot_id,queue,accounts=None,start_worker=True,personal=None,speech=None):
+    def __init__(self,tg,gateway,username,bot_id,queue,accounts=None,start_worker=True,personal=None,speech=None,spool=None):
         super().__init__(tg,gateway,username,bot_id,start_worker=False)
         self.queue=queue
         self.accounts=accounts
         self.personal=personal
         self.speech=speech
+        self.spool=spool
         if start_worker:
             self.worker=threading.Thread(target=self.work,daemon=True)
             self.worker.start()
@@ -187,6 +190,34 @@ class DurablePublicBot(PublicQueuedBot):
             self.running_user=uid
         try:
             remaining=job["expires"]-time.time()
+            if target["kind"]=="business_voice":
+                key=target["key"]
+                lang=target.get("notice_lang","en")
+                if remaining<1:
+                    self.queue.finish_business(job,"expired","")
+                    if self.spool:self.spool.drop(key)
+                    return True
+                if self.speech is None or self.spool is None:
+                    self.queue.defer(job)
+                    return True
+                try:
+                    self.speech.require_ready()
+                    self.queue.mark(job,"local-running")
+                    audio=self.spool.read(key)
+                    budget=job["expires"]-time.time()-5
+                    if budget<1:raise ApiError("Voice expired")
+                    answer=transcript_heading(lang)+"\n\n"+self.speech.transcribe(audio,min(120,budget))
+                except WindowsUnavailable:
+                    self.queue.defer(job)
+                    return True
+                except Exception:
+                    answer=voice_failure(lang)
+                if time.time()>=job["expires"]:
+                    self.queue.finish_business(job,"expired","")
+                else:
+                    self.queue.finish_business(job,"ready",answer)
+                self.spool.drop(key)
+                return True
             if target["kind"]=="business_text":
                 if remaining<1:
                     self.queue.finish_business(job,"expired","")
@@ -244,6 +275,7 @@ class DurablePublicBot(PublicQueuedBot):
                 elif voice_id:
                     plain=True
                     if self.speech is None or not valid_id(voice_id):raise ValueError("Voice unavailable")
+                    if hasattr(self.speech,"require_ready"):self.speech.require_ready()
                     audio=self.tg.download_voice(voice_id)
                     budget=job["expires"]-time.time()-5
                     if budget<1:raise ValueError("Voice expired")
@@ -267,6 +299,9 @@ class DurablePublicBot(PublicQueuedBot):
                         prompt,remember=self.personal.context(uid,prompt)
                     answer=self.gateway.answer(prompt,min(90,max(1,remaining-5)))
                     success=True
+            except WindowsUnavailable:
+                self.queue.defer(job)
+                return True
             except Exception:
                 # A timed-out paid/account operation is ambiguous, not safe to
                 # repeat. For local work, a failure response is explicit.
@@ -314,6 +349,8 @@ class DurablePublicBot(PublicQueuedBot):
                 if self.personal is not None:
                     try:self.personal.cleanup()
                     except Exception:LOG.warning("Personal storage cleanup unavailable")
+                if self.spool is not None:
+                    self.spool.cleanup()
                 if self.process_direct():continue
                 if self.process_one(False):continue
                 time.sleep(.2)
