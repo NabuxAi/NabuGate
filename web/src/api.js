@@ -295,3 +295,5 @@ export const testTemplate = (name, body) =>
 export const qwenMonitor = (signal) => req("/qwen/monitor", { signal, cache: "no-store" });
 
 export const qwenRequests = (signal) => req("/qwen/requests", { signal, cache: "no-store" });
+
+export const qwenRequestDetail = (id, signal) => req("/qwen/requests/" + encodeURIComponent(id), { signal, cache: "no-store" });

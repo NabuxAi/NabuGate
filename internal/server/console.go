@@ -68,6 +68,7 @@ func (s *Server) mountConsoleAPI(mux *http.ServeMux) {
 	mux.Handle("GET /api/usage/export", s.consoleAuth(requireAdmin(s.exportUsage)))
 	mux.Handle("GET /api/qwen/monitor", s.consoleAuth(requireAdmin(s.qwenMonitor)))
 	mux.Handle("GET /api/qwen/requests", s.consoleAuth(requireAdmin(s.qwenRequests)))
+	mux.Handle("GET /api/qwen/requests/{id}", s.consoleAuth(requireAdmin(s.qwenRequestDetail)))
 	mux.Handle("POST /api/usage/reset", s.consoleAuth(requireAdmin(s.resetUsage)))
 
 	mux.Handle("GET /api/admins", s.consoleAuth(requireAdmin(s.listAdmins)))

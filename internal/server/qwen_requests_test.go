@@ -18,13 +18,13 @@ func TestQwenTraceLifecycle(t *testing.T) {
 	if len(rows) != 1 || len(stats) != 1 || rows[0].Status != "running" || stats[0].Running != 1 {
 		t.Fatal(rows, stats)
 	}
-	finish(provider.Usage{PromptTokens: 9, CompletionTokens: 3}, true)
+	finish(provider.Usage{PromptTokens: 9, CompletionTokens: 3}, true, router.TraceText{})
 	rows, stats, _ = l.snapshot(time.Now())
 	if len(rows) != 1 || len(stats) != 1 || rows[0].Status != "success" || rows[0].Project != "nabusto-production" || rows[0].Operation != "menu-translation" || stats[0].Completed != 1 || stats[0].OutputTokens != 3 {
 		t.Fatal(rows, stats)
 	}
 	finish = l.begin("other-app", "", router.AttemptInfo{Provider: "ollama", Model: "qwen", Kind: "chat"})
-	finish(provider.Usage{}, false)
+	finish(provider.Usage{}, false, router.TraceText{})
 	rows, stats, _ = l.snapshot(time.Now())
 	if len(rows) != 2 || rows[0].Status != "failed" {
 		t.Fatal(rows, stats)

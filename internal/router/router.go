@@ -374,7 +374,14 @@ func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatReques
 		start := time.Now()
 		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model}, req)
 		resp, err := adapter.Chat(ctx, req)
-		finishAttempt(resp.Usage, err == nil)
+		var output TraceText
+		if traceContentEnabled(ctx) && (t.Provider == "ollama" || t.Provider == "zooey_ollama") {
+			output.Append(resp.Content)
+			if len(resp.ToolCalls) > 0 {
+				output.Append("\n[tool calls returned; arguments omitted]")
+			}
+		}
+		finishAttempt(resp.Usage, err == nil, output)
 		latency := time.Since(start)
 
 		attrs := []any{
@@ -451,11 +458,16 @@ func (r *Router) ChatStream(ctx context.Context, alias string, req provider.Chat
 			})
 		}
 		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model, Stream: true}, req)
+		var output TraceText
+		capture := traceContentEnabled(ctx) && (t.Provider == "ollama" || t.Provider == "zooey_ollama")
 		usage, err := streamer.ChatStream(attemptCtx, req, func(delta string) error {
+			if capture {
+				output.Append(delta)
+			}
 			started = true
 			return onDelta(delta)
 		})
-		finishAttempt(usage, err == nil && started)
+		finishAttempt(usage, err == nil && started, output)
 		attrs := []any{"capability", "chat-stream", "alias", alias, "provider", t.Provider, "model", t.Model, "attempt", i + 1, "latency_ms", time.Since(start).Milliseconds()}
 		if err != nil {
 			r.failed(&failures, t, err)
@@ -690,7 +702,7 @@ func (r *Router) Embed(ctx context.Context, alias string, req provider.Embedding
 		start := time.Now()
 		finishAttempt := observeAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model, Kind: "embedding"})
 		resp, err := embAdapter.Embed(ctx, req)
-		finishAttempt(resp.Usage, err == nil)
+		finishAttempt(resp.Usage, err == nil, TraceText{})
 		attrs := []any{"capability", "embedding", "alias", alias, "provider", t.Provider, "model", t.Model, "attempt", i + 1, "latency_ms", time.Since(start).Milliseconds()}
 		if err != nil {
 			r.failed(&failures, t, err)

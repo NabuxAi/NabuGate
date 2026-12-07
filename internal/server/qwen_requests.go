@@ -32,6 +32,7 @@ type qwenTrace struct {
 	InputTokens  int        `json:"input_tokens"`
 	OutputTokens int        `json:"output_tokens"`
 	Estimated    bool       `json:"estimated"`
+	HasDetails   bool       `json:"has_details"`
 }
 
 const qwenTraceLimit = 1000
@@ -42,6 +43,7 @@ type qwenTraceLog struct {
 	active    map[uint64]qwenTrace
 	recent    []qwenTrace
 	truncated uint64
+	details   map[uint64]qwenDetail
 }
 
 func knownQwenOperation(raw string) string {
@@ -82,7 +84,7 @@ func traceLabel(s string) string {
 	return s
 }
 
-func (l *qwenTraceLog) begin(project, operation string, info router.AttemptInfo) func(provider.Usage, bool) {
+func (l *qwenTraceLog) begin(project, operation string, info router.AttemptInfo) func(provider.Usage, bool, router.TraceText) {
 	l.mu.Lock()
 	if l.active == nil {
 		l.active = make(map[uint64]qwenTrace)
@@ -96,9 +98,12 @@ func (l *qwenTraceLog) begin(project, operation string, info router.AttemptInfo)
 	id := l.next
 	e := qwenTrace{ID: id, Project: traceLabel(project), Alias: traceLabel(info.Alias), Provider: info.Provider, Model: traceLabel(info.Model),
 		Operation: operation, Kind: info.Kind, Stream: info.Stream, Started: time.Now(), Status: "running"}
+	if info.CaptureContent {
+		l.putDetail(id, info.Input, e.Started)
+	}
 	l.active[id] = e
 	l.mu.Unlock()
-	return func(u provider.Usage, ok bool) {
+	return func(u provider.Usage, ok bool, output router.TraceText) {
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		e, exists := l.active[id]
@@ -107,6 +112,11 @@ func (l *qwenTraceLog) begin(project, operation string, info router.AttemptInfo)
 		}
 		delete(l.active, id)
 		now := time.Now()
+		l.pruneDetails(now)
+		if d, ok := l.details[id]; ok {
+			d.Output = redactTrace(output)
+			l.details[id] = d
+		}
 		e.Finished = &now
 		e.DurationMS = now.Sub(e.Started).Milliseconds()
 		e.Status = "failed"
@@ -133,7 +143,11 @@ func (s *Server) withQwenTrace(r *http.Request) *http.Request {
 	}
 	project := s.project(r)
 	operation := knownQwenOperation(r.Header.Get("X-Nabu-Operation"))
-	return r.WithContext(router.WithAttemptObserver(r.Context(), func(info router.AttemptInfo) func(provider.Usage, bool) {
+	ctx := r.Context()
+	if qwenContentAllowed(project) {
+		ctx = router.WithTraceContent(ctx)
+	}
+	return r.WithContext(router.WithAttemptObserver(ctx, func(info router.AttemptInfo) func(provider.Usage, bool, router.TraceText) {
 		if !windowsProvider(info.Provider) {
 			return nil
 		}
@@ -158,6 +172,7 @@ func (l *qwenTraceLog) snapshot(now time.Time) ([]qwenTrace, []qwenProjectStats,
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.pruneDetails(now)
 	byProject := map[string]*qwenProjectStats{}
 	get := func(p string) *qwenProjectStats {
 		if byProject[p] == nil {
@@ -167,6 +182,7 @@ func (l *qwenTraceLog) snapshot(now time.Time) ([]qwenTrace, []qwenProjectStats,
 	}
 	for _, e := range l.active {
 		e.DurationMS = now.Sub(e.Started).Milliseconds()
+		_, e.HasDetails = l.details[e.ID]
 		rows = append(rows, e)
 		get(e.Project).Running++
 	}
@@ -188,6 +204,7 @@ func (l *qwenTraceLog) snapshot(now time.Time) ([]qwenTrace, []qwenProjectStats,
 		p.InputTokens += int64(e.InputTokens)
 		p.OutputTokens += int64(e.OutputTokens)
 		if len(rows) < 100 {
+			_, e.HasDetails = l.details[e.ID]
 			rows = append(rows, e)
 		}
 	}

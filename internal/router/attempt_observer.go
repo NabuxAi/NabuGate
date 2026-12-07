@@ -9,26 +9,28 @@ import (
 )
 
 // AttemptInfo describes only the shape and routing of a provider call.
-// No prompt, tool arguments, image URLs, or response text leave this boundary.
+// Text is collected only for explicitly enabled projects; media and tool arguments are omitted.
 type AttemptInfo struct {
 	Alias, Provider, Model, Kind string
 	Stream                       bool
+	CaptureContent               bool
+	Input                        TraceText
 }
 
-type AttemptObserver func(AttemptInfo) func(provider.Usage, bool)
+type AttemptObserver func(AttemptInfo) func(provider.Usage, bool, TraceText)
 type attemptObserverKey struct{}
 
 func WithAttemptObserver(ctx context.Context, observer AttemptObserver) context.Context {
 	return context.WithValue(ctx, attemptObserverKey{}, observer)
 }
 
-func observeAttempt(ctx context.Context, info AttemptInfo) func(provider.Usage, bool) {
+func observeAttempt(ctx context.Context, info AttemptInfo) func(provider.Usage, bool, TraceText) {
 	if observer, ok := ctx.Value(attemptObserverKey{}).(AttemptObserver); ok {
 		if finish := observer(info); finish != nil {
 			return finish
 		}
 	}
-	return func(provider.Usage, bool) {}
+	return func(provider.Usage, bool, TraceText) {}
 }
 
 // ChatKind inspects only structural metadata, not the user's text.
@@ -61,10 +63,14 @@ func ChatKind(req provider.ChatRequest) string {
 }
 
 // Avoid parsing chat shapes on unrelated providers or without an observer.
-func observeChatAttempt(ctx context.Context, info AttemptInfo, req provider.ChatRequest) func(provider.Usage, bool) {
+func observeChatAttempt(ctx context.Context, info AttemptInfo, req provider.ChatRequest) func(provider.Usage, bool, TraceText) {
 	if _, ok := ctx.Value(attemptObserverKey{}).(AttemptObserver); !ok || (info.Provider != "ollama" && info.Provider != "zooey_ollama") {
-		return func(provider.Usage, bool) {}
+		return func(provider.Usage, bool, TraceText) {}
 	}
 	info.Kind = ChatKind(req)
+	if traceContentEnabled(ctx) {
+		info.CaptureContent = true
+		info.Input = traceMessages(req)
+	}
 	return observeAttempt(ctx, info)
 }

@@ -55,6 +55,7 @@ services:
       # http://ollama:11434/v1. Left empty, the ollama provider is skipped.
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
       - QWEN_MONITOR_URL=${QWEN_MONITOR_URL:-}
+      - QWEN_TRACE_CONTENT_PROJECTS=${QWEN_TRACE_CONTENT_PROJECTS:-}
       - ZOOEY_OLLAMA_BASE_URL=${ZOOEY_OLLAMA_BASE_URL:-}
       - ZOOEY_MEDIA_BASE_URL=${ZOOEY_MEDIA_BASE_URL:-}
       - ZOOEY_MEDIA_API_KEY=${ZOOEY_MEDIA_API_KEY:-}
