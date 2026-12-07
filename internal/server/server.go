@@ -449,6 +449,10 @@ func (s *Server) recordMeteredFor(r *http.Request, project, prov, model string, 
 // returns what the caller was charged.
 func (s *Server) recordListFor(r *http.Request, project, prov, model string, m usage.Metered, list float64, priced bool) float64 {
 	charged, providerCost := s.charge(r.Context(), false, list)
+	// Ollama prices represent an internal compute tariff, not an external invoice.
+	if isLocalComputeProvider(prov) {
+		providerCost = 0
+	}
 	s.meter(r, project, prov, model, adminstore.UsageEntry{
 		Requests:         1,
 		PromptTokens:     int64(m.Tokens.PromptTokens),
@@ -491,6 +495,9 @@ func (s *Server) recordFailedUsage(r *http.Request, prov, model string, u provid
 	}
 	list, priced := s.usage.PriceOf(prov, model, usage.Tokens(u))
 	_, providerCost := s.charge(r.Context(), false, list)
+	if isLocalComputeProvider(prov) {
+		providerCost = 0
+	}
 	s.meter(r, s.project(r), prov, model, adminstore.UsageEntry{
 		Requests:         0,
 		PromptTokens:     int64(u.PromptTokens),
@@ -512,6 +519,10 @@ func (s *Server) recordFailedUsage(r *http.Request, prov, model string, u provid
 // was paid for with the gateway's money, and the caller is charged their plan's
 // rate on it — the list cost itself when they have no plan, which is how every
 // deployment behaved before subscriptions existed.
+func isLocalComputeProvider(prov string) bool {
+	return prov == "ollama" || prov == "zooey_ollama"
+}
+
 func (s *Server) charge(ctx context.Context, byCaller bool, list float64) (charged, providerCost float64) {
 	if byCaller || servedByCaller(ctx) {
 		return 0, 0

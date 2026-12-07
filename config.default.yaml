@@ -1991,6 +1991,12 @@ models:
       provider: ollama
       model: "llama3.1"
 
+  # Explicit Windows-only alias for internal products; no paid cloud fallback.
+  nabu-windows-qwen:
+    primary:
+      provider: ollama
+      model: "qwen3.5:4b"
+
   nabu-tiny:
     primary:
       provider: llamacpp
@@ -3090,7 +3096,11 @@ skills_dir: "/app/presets/skills"
 templates_dir: "/app/presets/templates"
 
 pricing:
-  'zooey_ollama/*': {}
+  # Internal Windows compute tariff, USD per million tokens (not a vendor invoice).
+  'zooey_ollama/*': { input: 0.05, output: 0.15 }
+  'zooey_ollama/qwen3.5:4b': { input: 0.05, output: 0.15 }
+  'zooey_ollama/qwen3.5:0.8b': { input: 0.05, output: 0.15 }
+  'zooey_ollama/qwen3-embedding:0.6b': { input: 0.05 }
   'zooey_media/*': {}
   # What every model this gateway routes to costs, in USD, at the vendor's own
   # list price — read from each vendor's price page on 2026-09-26 and 2026-10-04,
@@ -3429,7 +3439,11 @@ pricing:
 
   # ── Free: runs on our own machines, or a free API ─────────────────────────
   "llamacpp/*": {}
-  "ollama/*": {}
+  # Self-hosted inference is billed for compute; no external vendor fee.
+  "ollama/*": { input: 0.05, output: 0.15 }
+  "ollama/qwen3.5:4b": { input: 0.05, output: 0.15 }
+  "ollama/qwen3.5:0.8b": { input: 0.05, output: 0.15 }
+  "ollama/qwen3-embedding:0.6b": { input: 0.05 }
   "infinity/*": {}
   "whisper/*": {}
   "parsigo/*": {}
