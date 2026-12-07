@@ -480,6 +480,8 @@ def main():
             from personal_state import PersonalState
             personal=PersonalState(path.with_name("personal-state.sqlite3"))
             bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue,personal=personal)
+            from reminders import run as run_reminders
+            threading.Thread(target=run_reminders,args=(personal,tg),name="private-reminders",daemon=True).start()
             desk_socket=os.environ.get("NABUGATE_DESK_RELAY_SOCKET","")
             if desk_socket:
                 from desk_relay import start_relay

@@ -114,7 +114,7 @@ Rich reply context uses visible text only.
 from the active SQLite database. /settings shows commands and retention.
 /remember TEXT, /memories, /forget ID or all manage explicit notes.
 /history displays bounded excerpts of saved recent turns; /new clears only recent conversation. /todo TEXT, /tasks, /done ID and
-/delete_task ID manage a private task list (no scheduling or external actions).
+/delete_task ID manage a private task list. Explicit reminders are supported; no external tool actions.
 Only authenticated human direct chats where chat ID equals sender ID may use
 this state. Inline, guest, groups and NabuDesk use no personal context.
 History is bounded to six successful delivered turns, retained seven days;
@@ -124,4 +124,22 @@ with mode 0600 in the service's private StateDirectory, not end-to-end encrypted
 Do not store secrets. Known credential patterns are rejected, but this is not a
 general secret detector. Redis queue/AOF and Telegram messages are separate
 from the personal database. Commands are serialized in the existing FIFO.
-No new remote access, account linking, paid model or scheduled reminder.
+No new remote access, account linking, or paid model.
+
+## Scheduled private reminders
+Requires explicit /memory on. /timezone Asia/Muscat sets the timezone for
+new schedules (default UTC). /remind 30m TEXT or /remind 2h TEXT, /remind
+YYYY-MM-DD HH:MM TEXT and /remind daily HH:MM TEXT create reminders.
+One-minute minimum, 29-day horizon; daily recurrence expires after 29 days.
+DST gaps are rejected for exact times, skipped for daily; repeated clock
+times use the first occurrence. /reminders shows active and recent status;
+ /cancel_reminder ID or all cancels pending reminders. Existing schedules keep
+their original timezone. /memory off deletes reminder data, settings and
+personal context. The independent scheduler reads the private durable SQLite
+database and sends only to the authenticated creator's direct bot chat; no GPU
+or cloud inference is used. A claimed send is never replayed after an ambiguous
+failure or crash; status becomes uncertain, daily series stops on delivery
+failure. Due reminders up to 24 hours late may be sent after downtime; older
+ones are marked missed (daily resumes at the next valid time). No guarantee
+of delivery if the server is down or Telegram blocks the bot. Max 10 active
+and 100 retained per user. No credentials in reminder text.
