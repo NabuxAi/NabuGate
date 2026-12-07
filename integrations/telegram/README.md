@@ -143,3 +143,14 @@ failure. Due reminders up to 24 hours late may be sent after downtime; older
 ones are marked missed (daily resumes at the next valid time). No guarantee
 of delivery if the server is down or Telegram blocks the bot. Max 10 active
 and 100 retained per user. No credentials in reminder text.
+
+## Private photo analysis
+Direct private bot messages can include a Telegram compressed photo, or a
+reply to a photo in that direct chat. The durable job contains only its
+opaque Telegram file reference and text, never image bytes. Download only
+from the official Telegram file API, no redirects, max 2 MB and selected
+Telegram dimensions at most 1280 pixels. Qwen receives the image via the
+existing private local tunnel; no cloud model or arbitrary URL is used.
+Media and its answer are not recorded in personal history. Telegram and
+the temporary Redis queue/AOF have separate retention. No group, Guest,
+Inline or Desk media processing; no voice/video/documents yet.
