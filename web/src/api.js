@@ -291,3 +291,5 @@ export const listPresets = () => req('/presets');
 
 export const testTemplate = (name, body) =>
   req(`/templates/${encodeURIComponent(name)}/test`, { method: 'POST', body: JSON.stringify(body) });
+
+export const qwenMonitor = (signal) => req("/qwen/monitor", { signal, cache: "no-store" });

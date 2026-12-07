@@ -285,6 +285,6 @@ var consoleViews = map[string]bool{
 	"dashboard": true, "account": true, "plans": true, "payments": true,
 	"tokens": true, "providers": true, "models": true, "decisions": true,
 	"requests": true, "integration": true, "profile": true, "security": true,
-	"usage": true, "users": true, "provider-requests": true, "agents": true,
+	"usage": true, "qwen-monitor": true, "users": true, "provider-requests": true, "agents": true,
 	"keys": true, "opsless": true, "templates": true,
 }

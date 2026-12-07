@@ -10,6 +10,7 @@ import Models from './views/Models.jsx';
 import Decisions from './views/Decisions.jsx';
 import Keys from './views/Keys.jsx';
 import Usage from './views/Usage.jsx';
+import QwenMonitor from './views/QwenMonitor.jsx';
 import Agents from './views/Agents.jsx';
 import Users from './views/Users.jsx';
 import Opsless from './views/Opsless.jsx';
@@ -45,6 +46,7 @@ const VIEWS = {
   keys: () => <Keys />,
   tokens: () => <Tokens />,
   usage: () => <Usage />,
+  'qwen-monitor': () => <QwenMonitor />,
   agents: () => <Agents />,
   users: () => <Users />,
   integration: () => <Integration />,

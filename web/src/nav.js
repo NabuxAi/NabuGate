@@ -44,6 +44,7 @@ export const navGroups = [
     adminOnly: true,
     items: [
       { id: 'usage', icon: 'chart' },
+      { id: 'qwen-monitor', icon: 'cpu' },
       { id: 'users', icon: 'users' },
       { id: 'provider-requests', icon: 'inbox' },
       { id: 'agents', icon: 'bot' },
@@ -74,6 +75,7 @@ export const NAV_T = {
     profile: 'پروفایل',
     security: 'امنیت',
     usage: 'مصرف کل',
+    'qwen-monitor': 'مانیتور Qwen',
     users: 'کاربران',
     'provider-requests': 'درخواست دسترسی',
     agents: 'عامل‌ها',
@@ -100,6 +102,7 @@ export const NAV_T = {
     profile: 'Profile',
     security: 'Security',
     usage: 'Global usage',
+    'qwen-monitor': 'Qwen monitor',
     users: 'Users',
     'provider-requests': 'Access requests',
     agents: 'Agents',
