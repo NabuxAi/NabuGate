@@ -1663,9 +1663,11 @@ models:
   # and AvalAI only. No llama.cpp floor: 2k tokens of context cannot hold a menu.
   nabu-concierge:
     primary:
-      provider: openai
-      model: "gpt-4.1-mini"
+      provider: ollama
+      model: "qwen3.5:4b"
     fallback:
+      - provider: openai
+        model: "gpt-4.1-mini"
       - provider: openai
         model: "gpt-4o-mini"
       - model: gemini-2.5-flash
