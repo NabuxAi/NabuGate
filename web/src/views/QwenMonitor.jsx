@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Layout from '../components/Layout.jsx';
+import QwenRequestSources from './QwenRequestSources.jsx';
 import Icon from '../components/Icon.jsx';
 import * as api from '../api.js';
 import { useT } from '../i18n/index.jsx';
@@ -129,7 +130,8 @@ export default function QwenMonitor() {
         <div style={{...muted,display:'flex',justifyContent:'space-between',gap:10}}><span>{t('gpuShare')}: {fmt(pct(m.size_vram,m.size),0,'%')}</span><span>{t('context')}: {m.context_length ?? '—'}</span></div>
       </div>)}
     </section>
-    <section className="card"><h3>{t('last')}</h3>
+    <QwenRequestSources />
+    <section className="card"><h3>{t('last')} · Windows / HTTP</h3>
       <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'start'}}>
         <thead><tr>{['time','status','duration','endpoint'].map(key=><th key={key} style={{...muted,textAlign:'start',padding:'10px 8px'}}>{t(key)}</th>)}</tr></thead>
         <tbody>{recent.map((e,i)=><tr key={e.t+'-'+i}>{[time(e.t),e.status,fmt(e.seconds,2,' s'),e.endpoint].map((v,j)=><td key={j} dir="ltr" style={{padding:'10px 8px',borderTop:'1px solid var(--ng-border)',whiteSpace:'nowrap',color:j===1?(e.status>=400?'var(--ng-danger)':'var(--ng-ok-text)'):undefined}}>{v}</td>)}</tr>)}

@@ -51,8 +51,8 @@ type Server struct {
 	flows  *flow.Registry // nil = no flows configured
 	// presets are the skills and templates (see presets.go); nil = none.
 	presets *preset.Registry
-	photos *photos.Client // nil = photo proxy disabled
-	log    *slog.Logger
+	photos  *photos.Client // nil = photo proxy disabled
+	log     *slog.Logger
 
 	// providers is what the config knows about upstreams that the router does
 	// not see — the ones with no key set, and whether spending the gateway's
@@ -81,7 +81,8 @@ type Server struct {
 
 	// requests is the recent-calls ring the console reads. In memory and
 	// bounded — see adminstore.RequestLog for why it is not persisted.
-	requests *adminstore.RequestLog
+	requests   *adminstore.RequestLog
+	qwenTraces *qwenTraceLog
 
 	// elevenBills remembers async ElevenLabs jobs already charged, so a poll
 	// does not bill the same dub or lip-sync twice. In memory, like the live
@@ -174,7 +175,7 @@ func (s *Server) loadManagedAgents() {
 // (dev mode) and a warning is logged by the caller. agents may be nil or empty
 // when no sub-agents are configured.
 func New(r *router.Router, enforcer *policy.Enforcer, tracker *usage.Tracker, agents *agent.Registry, log *slog.Logger) *Server {
-	return &Server{router: r, policy: enforcer, usage: tracker, agents: agents, log: log, logins: newThrottle(), probes: newProbeThrottle(), toolExec: agent.NewToolExecutor(), requests: adminstore.NewRequestLog(500), live: newLiveSessions(), tickets: newRelayTickets(), elevenBills: newElevenBills(), videos: newVideoJobs(), demo: newDemoGate(), beacons: newBeaconLimit()}
+	return &Server{router: r, policy: enforcer, usage: tracker, agents: agents, log: log, logins: newThrottle(), probes: newProbeThrottle(), toolExec: agent.NewToolExecutor(), requests: adminstore.NewRequestLog(500), qwenTraces: &qwenTraceLog{}, live: newLiveSessions(), tickets: newRelayTickets(), elevenBills: newElevenBills(), videos: newVideoJobs(), demo: newDemoGate(), beacons: newBeaconLimit()}
 }
 
 // WithToolExecutor overrides the agent-tool executor — tests use it to permit
@@ -1706,7 +1707,7 @@ func (s *Server) authWithLimit(limit int64, next http.HandlerFunc) http.HandlerF
 		keyCtx, _ := withCallerKeys(r.Context(), r)
 		r = r.WithContext(keyCtx)
 		if !s.authEnforced() {
-			next(w, r)
+			next(w, s.withQwenTrace(r))
 			return
 		}
 		token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
@@ -1812,7 +1813,7 @@ func (s *Server) authWithLimit(limit int64, next http.HandlerFunc) http.HandlerF
 		ctx := context.WithValue(r.Context(), policyCtxKey{}, pol)
 		ctx = context.WithValue(ctx, router.AllowedProvidersCtxKey{}, pol.Providers)
 		ctx = s.withOwnerCredentials(ctx, owner)
-		next(w, r.WithContext(ctx))
+		next(w, s.withQwenTrace(r.WithContext(ctx)))
 	}
 }
 

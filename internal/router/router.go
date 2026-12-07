@@ -372,7 +372,9 @@ func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatReques
 		req.Model = t.Model
 		req.ParamStyle = t.ParamStyle
 		start := time.Now()
+		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model}, req)
 		resp, err := adapter.Chat(ctx, req)
+		finishAttempt(resp.Usage, err == nil)
 		latency := time.Since(start)
 
 		attrs := []any{
@@ -448,10 +450,12 @@ func (r *Router) ChatStream(ctx context.Context, alias string, req provider.Chat
 				return onTools(raw)
 			})
 		}
+		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model, Stream: true}, req)
 		usage, err := streamer.ChatStream(attemptCtx, req, func(delta string) error {
 			started = true
 			return onDelta(delta)
 		})
+		finishAttempt(usage, err == nil && started)
 		attrs := []any{"capability", "chat-stream", "alias", alias, "provider", t.Provider, "model", t.Model, "attempt", i + 1, "latency_ms", time.Since(start).Milliseconds()}
 		if err != nil {
 			r.failed(&failures, t, err)
@@ -684,7 +688,9 @@ func (r *Router) Embed(ctx context.Context, alias string, req provider.Embedding
 		}
 		req.Model = t.Model
 		start := time.Now()
+		finishAttempt := observeAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model, Kind: "embedding"})
 		resp, err := embAdapter.Embed(ctx, req)
+		finishAttempt(resp.Usage, err == nil)
 		attrs := []any{"capability", "embedding", "alias", alias, "provider", t.Provider, "model", t.Model, "attempt", i + 1, "latency_ms", time.Since(start).Milliseconds()}
 		if err != nil {
 			r.failed(&failures, t, err)
