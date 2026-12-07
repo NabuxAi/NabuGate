@@ -91,6 +91,28 @@ class Telegram:
         if not valid_photo_bytes(data):raise ApiError("Unsupported or oversized photo")
         return data
 
+    def download_voice(self,file_id):
+        from private_media import valid_id
+        from voice_transcript import valid_voice_bytes,MAX_VOICE_BYTES
+        if not valid_id(file_id):raise ApiError("Invalid voice reference")
+        result=self.call("getFile",{"file_id":file_id},timeout=8)
+        if not isinstance(result,dict):raise ApiError("Voice unavailable")
+        path=result.get("file_path")
+        size=result.get("file_size")
+        if size is not None and (type(size) is not int or not 0<size<=MAX_VOICE_BYTES):
+            raise ApiError("Voice exceeds size limit")
+        if not isinstance(path,str) or len(path)>240 or not re.fullmatch(r"voice/[A-Za-z0-9_.-]+",path) or ".." in path:
+            raise ApiError("Invalid Telegram voice path")
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self,*args,**kwargs):return None
+        try:
+            with urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({})).open(self.file_base+path,timeout=10) as r:
+                data=r.read(MAX_VOICE_BYTES+1)
+        except (OSError,ValueError):
+            raise ApiError("Voice download unavailable") from None
+        if not valid_voice_bytes(data):raise ApiError("Unsupported or oversized voice")
+        return data
+
 class Gateway:
     def __init__(self, key, model="nabu-fast"):
         if not key:
@@ -501,7 +523,10 @@ def main():
                 "/var/lib/nabugate-telegram-redis/socket/queue.sock"))
             from personal_state import PersonalState
             personal=PersonalState(path.with_name("personal-state.sqlite3"))
-            bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue,personal=personal)
+            from voice_transcript import WhisperClient
+            speech=WhisperClient.from_env()
+            LOG.info("Private voice transcription: %s","enabled" if speech else "disabled")
+            bot = DurablePublicBot(tg, gateway, me["username"], me["id"], queue,personal=personal,speech=speech)
             from reminders import run as run_reminders
             threading.Thread(target=run_reminders,args=(personal,tg),name="private-reminders",daemon=True).start()
             desk_socket=os.environ.get("NABUGATE_DESK_RELAY_SOCKET","")

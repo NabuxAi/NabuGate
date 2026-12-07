@@ -10,6 +10,7 @@ from telegram_bot import message_prompt, sender_id
 from redis_queue import QueueError, RedisQueue
 from personal_state import parse_command, is_private, COMMANDS
 from private_media import selected_photo, photo_prompt, valid_id
+from voice_transcript import selected_voice
 
 LOG=logging.getLogger("nabugate-telegram")
 
@@ -56,11 +57,12 @@ def queue_notice(info,lang):
 class DurablePublicBot(PublicQueuedBot):
     durable=True
 
-    def __init__(self,tg,gateway,username,bot_id,queue,accounts=None,start_worker=True,personal=None):
+    def __init__(self,tg,gateway,username,bot_id,queue,accounts=None,start_worker=True,personal=None,speech=None):
         super().__init__(tg,gateway,username,bot_id,start_worker=False)
         self.queue=queue
         self.accounts=accounts
         self.personal=personal
+        self.speech=speech
         if start_worker:
             self.worker=threading.Thread(target=self.work,daemon=True)
             self.worker.start()
@@ -119,7 +121,16 @@ class DurablePublicBot(PublicQueuedBot):
             prompt = "Ask what help is needed, in the caller's language."
         lang=str((msg.get("from") or {}).get("language_code") or "en").split("-",1)[0].lower()
         if is_private(uid,target) and not local_command and not target.get("welcome") and first not in ACCOUNT_COMMANDS:
-            photo=selected_photo(msg)
+            voice=selected_voice(msg)
+            if voice is not None and self.speech is not None:
+                if voice is False:
+                    self.safe_reply(target,{"fa":"ویس Ogg/Opus حداکثر ۲ دقیقه و ۲ مگابایت بفرست.",
+                        "ar":"أرسل رسالة صوتية Ogg/Opus حتى دقيقتين و٢ ميغابايت."}.get(lang,"Send an Ogg/Opus voice note up to 2 minutes and 2 MB."))
+                    return
+                target["voice_id"]=voice
+                prompt="Transcribe the selected voice note"
+            # Prefer explicitly sent voice over a previously quoted photo.
+            photo=selected_photo(msg) if voice is None else None
             if photo is False:
                 self.safe_reply(target,{"fa":"لطفاً عکس کوچک‌تر (حداکثر ۲ مگابایت) بفرست.",
                     "ar":"أرسل صورة أصغر (حتى ٢ ميغابايت)."}.get(lang,"Please send a smaller photo (up to 2 MB)."))
@@ -127,9 +138,13 @@ class DurablePublicBot(PublicQueuedBot):
             if photo:
                 target["photo_id"]=photo
                 prompt=photo_prompt(msg,lang)
-            elif any(k in msg for k in ("voice","audio","video","video_note","document")):
-                self.safe_reply(target,{"fa":"فعلاً متن و عکس در چت خصوصی قابل پردازش‌اند. صوت، ویدیو و فایل هنوز فعال نشده‌اند.",
-                    "ar":"يدعم المساعد النص والصور حالياً. الصوت والفيديو والملفات غير مفعلة بعد."}.get(lang,"Private text and photos are supported. Audio, video and documents are not enabled yet."))
+            elif not target.get("voice_id") and (voice is not None or any(k in msg for k in ("voice","audio","video","video_note","document"))):
+                if self.speech is None:
+                    notice={"fa":"پردازش ویس هنوز فعال نیست.","ar":"معالجة الصوت غير مفعلة بعد."}.get(lang,"Voice processing is not enabled yet.")
+                else:
+                    notice={"fa":"ویس معمولی تلگرام را بفرست؛ فایل صوتی و ویدیو هنوز پشتیبانی نمی‌شوند.",
+                        "ar":"أرسل رسالة صوتية عادية؛ الملفات الصوتية والفيديو غير مدعومة بعد."}.get(lang,"Send a normal Telegram voice note; audio files and video are not supported yet.")
+                self.safe_reply(target,notice)
                 return
         prompt=(prompt or "Explain how to ask NabuGate a question.")[:4000]
         if lang not in ("fa","ar") and re.search(r"[پچژگکی]",prompt):
@@ -200,7 +215,8 @@ class DurablePublicBot(PublicQueuedBot):
             # Account turns may bill or save state. Do not replay those after
             # a crash. Local inference without a linked account is replayable.
             photo_id=target.get("photo_id") if private else None
-            linked=self.accounts is not None and not photo_id and (private or prompt.startswith("/use "))
+            voice_id=target.get("voice_id") if private else None
+            linked=self.accounts is not None and not photo_id and not voice_id and (private or prompt.startswith("/use "))
             self.queue.mark(job,"linked-running" if linked else "local-running")
             try:
                 if personal_command in COMMANDS:
@@ -213,6 +229,9 @@ class DurablePublicBot(PublicQueuedBot):
                     }.get(target.get("lang"), "Welcome to NabuGate!\n\nSend your question here to use local Qwen through the persistent queue. Type @"+self.username+" followed by your request in another chat for inline results. To invoke the assistant directly in your other private chats, connect your own Telegram account to NabuDesk at https://desk.nabuxai.com and choose allowed chats.\nTry: summarize, translate, rewrite, or make a step-by-step plan.\nNabuGate account linking is not available yet.")
                     answer+="\n\n"+{"fa":"در همین چت خصوصی عکس بفرست یا روی عکس ریپلای کن. تحلیل با Qwen محلی انجام می‌شود و عکس در حافظه شخصی ثبت نمی‌شود.",
                         "ar":"أرسل صورة في هذه المحادثة الخاصة أو رد عليها. يتم تحليلها بواسطة Qwen المحلي ولا تحفظ في الذاكرة الشخصية."}.get(target.get("lang"),"Send a photo in this private chat or reply to one. Local Qwen analyzes it; the image is not saved in personal memory.")
+                    if self.speech is not None:
+                        answer+="\n\n"+{"fa":"ویس تلگرام تا ۲ دقیقه را بفرست یا روی آن ریپلای کن تا متن اصلی با Whisper محلی برگردد. رونویسی ممکن است خطا داشته باشد؛ ویس در حافظه شخصی ثبت نمی‌شود.",
+                            "ar":"أرسل رسالة صوتية حتى دقيقتين أو رد عليها لتفريغها بواسطة Whisper المحلي. قد توجد أخطاء في النص."}.get(target.get("lang"),"Send or reply to a Telegram voice note up to 2 minutes for local Whisper transcription. The transcript may contain errors; voice is not saved to personal memory.")
                     if self.personal is not None:
                         answer+="\n\n"+self.personal.command(uid,"/settings","",job.get("update_id"),target.get("lang","en"))
                 elif command in ACCOUNT_COMMANDS:
@@ -222,6 +241,17 @@ class DurablePublicBot(PublicQueuedBot):
                         answer=self.accounts.command(uid,prompt)
                     else:
                         answer="Account linking is not available yet. Local Qwen is available."
+                elif voice_id:
+                    plain=True
+                    if self.speech is None or not valid_id(voice_id):raise ValueError("Voice unavailable")
+                    audio=self.tg.download_voice(voice_id)
+                    budget=job["expires"]-time.time()-5
+                    if budget<1:raise ValueError("Voice expired")
+                    text=self.speech.transcribe(audio,min(120,budget))
+                    del audio
+                    heading={"fa":"🎙 متن ویس (رونویسی خودکار)","ar":"🎙 تفريغ الرسالة الصوتية (آلي)"}.get(target.get("notice_lang"),"🎙 Voice transcript (automatic)")
+                    answer=heading+"\n\n"+text
+                    # Transcripts never enter history or execute commands.
                 elif photo_id:
                     if not valid_id(photo_id):raise ValueError("Invalid photo reference")
                     image=self.tg.download_photo(photo_id)
@@ -243,8 +273,13 @@ class DurablePublicBot(PublicQueuedBot):
                 if linked:
                     self.queue.finish(job,"needs_review")
                     return True
-                answer=("Personal storage temporarily unavailable. Please retry." if personal_command in COMMANDS
-                        else "Local AI temporarily unavailable. Please retry.")
+                if voice_id:
+                    plain=True
+                    answer={"fa":"رونویسی ویس ناموفق بود یا گفتار واضح تشخیص داده نشد. یک ویس کوتاه‌تر دوباره بفرست.",
+                        "ar":"تعذر تفريغ الصوت أو لم يُكتشف كلام واضح. أرسل رسالة أقصر."}.get(target.get("notice_lang"),"Voice transcription failed or no clear speech was recognized. Try a shorter voice note.")
+                else:
+                    answer=("Personal storage temporarily unavailable. Please retry." if personal_command in COMMANDS
+                            else "Local AI temporarily unavailable. Please retry.")
             if time.time()>=job["expires"]:
                 self.expire(job)
                 return True

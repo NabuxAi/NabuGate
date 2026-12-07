@@ -153,4 +153,19 @@ Telegram dimensions at most 1280 pixels. Qwen receives the image via the
 existing private local tunnel; no cloud model or arbitrary URL is used.
 Media and its answer are not recorded in personal history. Telegram and
 the temporary Redis queue/AOF have separate retention. No group, Guest,
-Inline or Desk media processing; no voice/video/documents yet.
+Inline or Desk media processing; no video/documents yet.
+
+## Private voice transcription
+When NABUGATE_WHISPER_URL is configured, compressed Telegram voice notes
+(Ogg Opus, up to 120 seconds and 2 MB) sent to the private bot or explicitly
+replied to there are transcribed in their original language by local Whisper.
+The queue stores only the opaque Telegram file ID, not voice bytes. Download
+from the fixed Telegram file API; validate a bounded Ogg stream and submit
+only to the configured private IPv4 ASR endpoint on port 9000. If the ASR
+uses an API key, provide a systemd LoadCredential named whisper-api-key.
+No arbitrary URLs, redirects, proxy, cloud provider or model-generated
+transcript. Transcripts are plain text, may contain recognition errors,
+and are not recorded in private memory or executed as instructions.
+No group, guest, inline or Desk audio access. A user can reply to the
+returned transcript to request a summary or translation. If the ASR
+container address changes, update the private service configuration.
