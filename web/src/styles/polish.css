@@ -406,3 +406,19 @@
   .card, .plan, .kpi, .faq, .step, .check-item { border-color: var(--ng-heading); }
   .btn-outline { border-width: 2px; }
 }
+
+
+/* Dense operational tables: contain long model identifiers and keep all
+   scrolling inside the card on small screens, in both LTR and RTL. */
+.ng-dense-card { min-width: 0; max-width: 100%; }
+.ng-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.ng-dense-table { font-variant-numeric: tabular-nums; }
+.ng-dense-table thead th { padding: 7px 8px; font-size: 10px; white-space: normal; }
+.ng-dense-table tbody td { padding: 6px 8px; font-size: 11.5px; line-height: 1.45; }
+.ng-dense-table td:first-child, .ng-dense-table td.cell-wrap { white-space: normal; overflow-wrap: anywhere; }
+.ng-dense-table td.mono:not(:first-child) { white-space: nowrap; }
+.ng-dense-table .badge { font-size: 9px; padding: 1px 5px; line-height: 1.3; vertical-align: middle; }
+.ng-usage-units { font-size: 10px; color: var(--ng-muted); display: flex; gap: 4px; flex-wrap: wrap; }
+.ng-usage-units:empty { display: none; }
+.ng-table-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.ng-table-toolbar .input { flex:1; min-width:140px; }

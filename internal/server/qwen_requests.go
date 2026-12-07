@@ -1,6 +1,11 @@
 package server
 
 import (
+	"encoding/json"
+	"log"
+	"path/filepath"
+
+	"nabugate/internal/adminstore"
 	"net/http"
 	"net/url"
 	"os"
@@ -13,7 +18,7 @@ import (
 	"nabugate/internal/router"
 )
 
-// A bounded, volatile attempt log. It is deliberately independent of billing
+// A bounded attempt log with persistent metadata and short-lived in-memory text details. It is deliberately independent of billing
 // so in-flight, failed and multi-step upstream calls are visible. The caller's
 // authenticated project is the sole source of attribution.
 type qwenTrace struct {
@@ -44,6 +49,68 @@ type qwenTraceLog struct {
 	recent    []qwenTrace
 	truncated uint64
 	details   map[uint64]qwenDetail
+	journal   *adminstore.Journal
+}
+
+// SetRequestHistory initializes both request journals before the gateway serves.
+func (s *Server) SetRequestHistory(dir string) error {
+	requests, err := adminstore.OpenRequestLog(filepath.Join(dir, "requests.jsonl"), 5000)
+	if err != nil {
+		return err
+	}
+	l := &qwenTraceLog{active: map[uint64]qwenTrace{}}
+	// Restore the last state for each attempt, with stable IDs across restarts.
+	latest := map[uint64]qwenTrace{}
+	j, err := adminstore.OpenJournal(filepath.Join(dir, "qwen-attempts.jsonl"), adminstore.DefaultJournalBytes, func(b []byte) {
+		var e qwenTrace
+		if json.Unmarshal(b, &e) == nil && e.ID > 0 && !e.Started.IsZero() {
+			latest[e.ID] = e
+			if e.ID > l.next {
+				l.next = e.ID
+			}
+		}
+	})
+	if err != nil {
+		return err
+	}
+	l.journal = j
+	now := time.Now()
+	all := make([]qwenTrace, 0, len(latest))
+	for _, e := range latest {
+		// Inference itself is not a durable job. Never claim a pre-crash
+		// attempt succeeded or silently rerun a possibly billable request.
+		if e.Status == "running" {
+			e.Status = "interrupted"
+			e.Finished = &now
+			e.DurationMS = now.Sub(e.Started).Milliseconds()
+			l.saveTrace(e)
+		}
+		e.HasDetails = false
+		all = append(all, e)
+	}
+	sort.Slice(all, func(i, j int) bool {
+		if all[i].Finished == nil {
+			return all[j].Finished != nil
+		}
+		if all[j].Finished == nil {
+			return false
+		}
+		return all[i].Finished.Before(*all[j].Finished)
+	})
+	if len(all) > qwenTraceLimit {
+		all = all[len(all)-qwenTraceLimit:]
+	}
+	l.recent = all
+	s.requests = requests
+	s.qwenTraces = l
+	return nil
+}
+
+func (l *qwenTraceLog) saveTrace(e qwenTrace) {
+	e.HasDetails = false
+	if err := l.journal.Append(e); err != nil {
+		log.Printf("qwen attempt journal: %v", err)
+	}
 }
 
 func knownQwenOperation(raw string) string {
@@ -102,6 +169,7 @@ func (l *qwenTraceLog) begin(project, operation string, info router.AttemptInfo)
 		l.putDetail(id, info.Input, e.Started)
 	}
 	l.active[id] = e
+	l.saveTrace(e)
 	l.mu.Unlock()
 	return func(u provider.Usage, ok bool, output router.TraceText) {
 		l.mu.Lock()
@@ -134,6 +202,7 @@ func (l *qwenTraceLog) begin(project, operation string, info router.AttemptInfo)
 			l.recent = l.recent[:len(l.recent)-1]
 		}
 		l.recent = append(l.recent, e)
+		l.saveTrace(e)
 	}
 }
 
@@ -193,16 +262,15 @@ func (l *qwenTraceLog) snapshot(now time.Time) ([]qwenTrace, []qwenProjectStats,
 	cutoff := now.Add(-5 * time.Minute)
 	for i := len(l.recent) - 1; i >= 0; i-- {
 		e := l.recent[i]
-		if e.Finished == nil || e.Finished.Before(cutoff) {
-			break
+		if e.Finished != nil && !e.Finished.Before(cutoff) {
+			p := get(e.Project)
+			p.Completed++
+			if e.Status != "success" {
+				p.Failed++
+			}
+			p.InputTokens += int64(e.InputTokens)
+			p.OutputTokens += int64(e.OutputTokens)
 		}
-		p := get(e.Project)
-		p.Completed++
-		if e.Status == "failed" {
-			p.Failed++
-		}
-		p.InputTokens += int64(e.InputTokens)
-		p.OutputTokens += int64(e.OutputTokens)
 		if len(rows) < 100 {
 			_, e.HasDetails = l.details[e.ID]
 			rows = append(rows, e)
@@ -223,5 +291,5 @@ func (l *qwenTraceLog) snapshot(now time.Time) ([]qwenTrace, []qwenProjectStats,
 func (s *Server) qwenRequests(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	rows, stats, dropped := s.qwenTraces.snapshot(time.Now())
-	writeJSON(w, http.StatusOK, map[string]any{"requests": rows, "projects": stats, "dropped": dropped, "volatile": true, "window_seconds": 300})
+	writeJSON(w, http.StatusOK, map[string]any{"requests": rows, "projects": stats, "dropped": dropped, "volatile": s.qwenTraces == nil || s.qwenTraces.journal == nil, "window_seconds": 300})
 }

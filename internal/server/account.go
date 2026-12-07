@@ -99,7 +99,7 @@ func (s *Server) recentRequests(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	entries := s.requests.Recent(mine, 200)
+	entries := s.requests.Recent(mine, 500)
 	if entries == nil {
 		entries = []adminstore.RequestEntry{}
 	}
@@ -107,6 +107,6 @@ func (s *Server) recentRequests(w http.ResponseWriter, r *http.Request) {
 		"requests": entries,
 		// Said out loud because an empty log after a restart is not the same
 		// fact as no traffic, and the console cannot tell the two apart.
-		"volatile": true,
+		"volatile": !s.requests.Persistent(),
 	})
 }

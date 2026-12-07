@@ -270,6 +270,11 @@ func main() {
 		log.Warn("console state unavailable; admin console disabled", "error", err)
 	} else {
 		srv.SetAdminStore(adminState)
+		if err := srv.SetRequestHistory(stateDir); err != nil {
+			log.Error("persistent request history unavailable; refusing to start without audit storage", "error", err)
+			os.Exit(1)
+		}
+
 		if adminState.NeedsSetup() {
 			log.Info("admin console has no account yet; create one at /admin/")
 		}

@@ -3,9 +3,9 @@ import * as api from '../api.js';
 import {useI18n} from '../i18n/index.jsx';
 
 const D = {
-  en:{title:'Request sources',sub:'Windows upstream attempts attributed to authenticated NabuGate projects. Five-minute rolling window.',all:'All projects',project:'App / API project',active:'In flight',done:'Completed',failed:'Failed',input:'Input tokens',output:'Output tokens',operation:'Declared operation',kind:'Request type',alias:'Requested route',model:'Actual model',started:'Started',duration:'Duration',status:'Status',running:'Running',success:'Success',empty:'No attributed requests in this window.',missing:'Not declared',unavailable:'Request tracing unavailable.',loading:'Loading request sources…',note:'Only chat, streaming chat and embeddings routed through the monitored Windows provider are attributed. Direct Windows calls have no verified app identity. Operation is caller-declared. Text details are available for enabled projects only, with best-effort secret redaction, omitted attachments and tool arguments, and five-minute memory-only retention.',drop:'The bounded trace log dropped entries; totals may be incomplete.',estimate:'Estimated token counts',stream:'Streaming'},
-  fa:{title:'منشأ درخواست‌ها',sub:'فراخوانی‌های ویندوز از پروژه‌های احراز هویت‌شده NabuGate در پنج دقیقه اخیر.',all:'همه پروژه‌ها',project:'اپلیکیشن / پروژه API',active:'در حال پردازش',done:'تکمیل‌شده',failed:'ناموفق',input:'توکن ورودی',output:'توکن خروجی',operation:'عملیات اعلام‌شده',kind:'نوع درخواست',alias:'مسیر درخواستی',model:'مدل واقعی',started:'شروع',duration:'مدت',status:'وضعیت',running:'در حال پردازش',success:'موفق',empty:'در این بازه درخواست منتسب ثبت نشده است.',missing:'اعلام نشده',unavailable:'ردیابی درخواست در دسترس نیست.',loading:'در حال دریافت منشأ درخواست‌ها…',note:'فقط چت، چت استریم و امبدینگ عبوری از مسیر ویندوز منتسب می‌شوند. درخواست مستقیم ویندوز هویت تأییدشده اپ ندارد. نوع عملیات اعلام‌شده توسط اپ است. جزئیات متنی پروژه‌های مجاز با حذف الگوهای شناخته‌شده اطلاعات حساس، بدون پیوست و آرگومان ابزار، فقط پنج دقیقه در حافظه قابل مشاهده‌اند.',drop:'ظرفیت گزارش پر شده؛ ممکن است آمار کامل نباشد.',estimate:'توکن تخمینی',stream:'استریم'},
-  ar:{title:'مصادر الطلبات',sub:'محاولات Windows المنسوبة إلى مشاريع NabuGate الموثّقة خلال آخر خمس دقائق.',all:'كل المشاريع',project:'التطبيق / مشروع API',active:'قيد المعالجة',done:'مكتملة',failed:'فاشلة',input:'رموز الإدخال',output:'رموز الإخراج',operation:'العملية المعلنة',kind:'نوع الطلب',alias:'المسار المطلوب',model:'النموذج الفعلي',started:'البداية',duration:'المدة',status:'الحالة',running:'قيد المعالجة',success:'ناجح',empty:'لا طلبات منسوبة في هذه الفترة.',missing:'غير معلنة',unavailable:'تتبّع الطلبات غير متاح.',loading:'جارٍ تحميل المصادر…',note:'تُنسب طلبات المحادثة والبث والتضمين المارة عبر مسار Windows فقط. لا هوية موثّقة للتطبيق في الطلبات المباشرة. العملية يعلنها التطبيق. تفاصيل النص للمشاريع المفعّلة فقط، مع إخفاء الأسرار المعروفة وحذف المرفقات ومعاملات الأدوات، لمدة خمس دقائق في الذاكرة.',drop:'تم تجاوز سعة السجل؛ قد تكون الإحصاءات غير مكتملة.',estimate:'رموز تقديرية',stream:'بث'},
+  en:{title:'Request sources',sub:'Windows upstream attempts attributed to authenticated NabuGate projects. Five-minute totals; recent history survives restarts.',all:'All projects',project:'App / API project',active:'In flight',done:'Completed',failed:'Failed',input:'Input tokens',output:'Output tokens',operation:'Declared operation',kind:'Request type',alias:'Requested route',model:'Actual model',started:'Started',duration:'Duration',status:'Status',running:'Running',success:'Success',empty:'No attributed requests in this window.',missing:'Not declared',unavailable:'Request tracing unavailable.',loading:'Loading request sources…',note:'Only chat, streaming chat and embeddings routed through the monitored Windows provider are attributed. Direct Windows calls have no verified app identity. Operation is caller-declared. Text details are available for enabled projects only, with best-effort secret redaction, omitted attachments and tool arguments, and five-minute memory-only retention.',drop:'The bounded trace log dropped entries; totals may be incomplete.',estimate:'Estimated token counts',stream:'Streaming'},
+  fa:{title:'منشأ درخواست‌ها',sub:'فراخوانی‌های ویندوز از پروژه‌های احراز هویت‌شده NabuGate آمار پنج دقیقه اخیر؛ تاریخچه پس از ری‌استارت باقی می‌ماند.',all:'همه پروژه‌ها',project:'اپلیکیشن / پروژه API',active:'در حال پردازش',done:'تکمیل‌شده',failed:'ناموفق',input:'توکن ورودی',output:'توکن خروجی',operation:'عملیات اعلام‌شده',kind:'نوع درخواست',alias:'مسیر درخواستی',model:'مدل واقعی',started:'شروع',duration:'مدت',status:'وضعیت',running:'در حال پردازش',success:'موفق',empty:'در این بازه درخواست منتسب ثبت نشده است.',missing:'اعلام نشده',unavailable:'ردیابی درخواست در دسترس نیست.',loading:'در حال دریافت منشأ درخواست‌ها…',note:'فقط چت، چت استریم و امبدینگ عبوری از مسیر ویندوز منتسب می‌شوند. درخواست مستقیم ویندوز هویت تأییدشده اپ ندارد. نوع عملیات اعلام‌شده توسط اپ است. جزئیات متنی پروژه‌های مجاز با حذف الگوهای شناخته‌شده اطلاعات حساس، بدون پیوست و آرگومان ابزار، فقط پنج دقیقه در حافظه قابل مشاهده‌اند.',drop:'ظرفیت گزارش پر شده؛ ممکن است آمار کامل نباشد.',estimate:'توکن تخمینی',stream:'استریم'},
+  ar:{title:'مصادر الطلبات',sub:'محاولات Windows المنسوبة إلى مشاريع NabuGate الموثّقة آخر خمس دقائق؛ سجل الطلبات محفوظ بعد إعادة التشغيل.',all:'كل المشاريع',project:'التطبيق / مشروع API',active:'قيد المعالجة',done:'مكتملة',failed:'فاشلة',input:'رموز الإدخال',output:'رموز الإخراج',operation:'العملية المعلنة',kind:'نوع الطلب',alias:'المسار المطلوب',model:'النموذج الفعلي',started:'البداية',duration:'المدة',status:'الحالة',running:'قيد المعالجة',success:'ناجح',empty:'لا طلبات منسوبة في هذه الفترة.',missing:'غير معلنة',unavailable:'تتبّع الطلبات غير متاح.',loading:'جارٍ تحميل المصادر…',note:'تُنسب طلبات المحادثة والبث والتضمين المارة عبر مسار Windows فقط. لا هوية موثّقة للتطبيق في الطلبات المباشرة. العملية يعلنها التطبيق. تفاصيل النص للمشاريع المفعّلة فقط، مع إخفاء الأسرار المعروفة وحذف المرفقات ومعاملات الأدوات، لمدة خمس دقائق في الذاكرة.',drop:'تم تجاوز سعة السجل؛ قد تكون الإحصاءات غير مكتملة.',estimate:'رموز تقديرية',stream:'بث'},
 };
 const DETAILS={
   en:{open:'View details',close:'Close details',title:'Request details',input:'Input / prompt',output:'Model response',loading:'Loading details…',expired:'Details are unavailable or have expired.',cut:'Text truncated at the capture limit.',empty:'No text captured.',notice:'Admin only · text preview · recognized secrets redacted · attachments and tool arguments omitted. Redaction is best effort.'},
@@ -35,7 +35,7 @@ const OPS={
   'coding':['Coding','برنامه‌نویسی','برمجة'],
   'classification':['Classification','دسته‌بندی','تصنيف'],
 };
-const cell={padding:'9px 10px',borderTop:'1px solid var(--ng-border)',whiteSpace:'nowrap',textAlign:'start'};
+const cell={padding:'5px 7px',borderTop:'1px solid var(--ng-border)',whiteSpace:'nowrap',textAlign:'start',fontSize:11};
 const head={...cell,borderTop:0,color:'var(--ng-muted)',fontSize:12};
 const number=n=>Number.isFinite(n)?n.toLocaleString():'—';
 export default function QwenRequestSources(){
@@ -56,7 +56,8 @@ export default function QwenRequestSources(){
     return()=>{alive=false;clearTimeout(timer);ctrl?.abort();};
   },[]);
   const projects=data?.projects||[], requests=data?.requests||[];
-  const selected=project && projects.some(p=>p.project===project)?project:'';
+  const projectNames=[...new Set([...projects.map(p=>p.project),...requests.map(r=>r.project)])].sort();
+  const selected=projectNames.includes(project)?project:'';
   const rows=requests.filter(r=>!selected||r.project===selected);
   const detailText=DETAILS[lang]||DETAILS.en;
   const [detailID,setDetailID]=useState(null);
@@ -79,7 +80,7 @@ export default function QwenRequestSources(){
   return <section className="card">
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'start',gap:12,flexWrap:'wrap'}}>
       <div><h3>{t.title}</h3><p style={{color:'var(--ng-muted)',fontSize:12}}>{t.sub}</p></div>
-      <select aria-label={t.project} className="input" value={selected} onChange={e=>setProject(e.target.value)} style={{maxWidth:'100%'}}><option value="">{t.all}</option>{projects.map(p=><option key={p.project} value={p.project}>{p.project}</option>)}</select>
+      <select aria-label={t.project} className="input" value={selected} onChange={e=>setProject(e.target.value)} style={{maxWidth:'100%'}}><option value="">{t.all}</option>{projectNames.map(p=><option key={p} value={p}>{p}</option>)}</select>
     </div>
     {err&&<p className="banner-error">{t.unavailable}</p>}
     {!data&&!err&&<p>{t.loading}</p>}
@@ -100,7 +101,7 @@ export default function QwenRequestSources(){
           <td style={cell}>{r.operation?label(r.operation):t.missing}</td>
           <td style={cell}>{label(r.kind)}{r.stream?' · '+t.stream:''}</td>
           <td dir="ltr" style={cell}>{r.alias}</td><td dir="ltr" style={cell}>{r.provider}/{r.model}</td>
-          <td style={cell}><span className={'badge '+(r.status==='success'?'badge-pass':r.status==='failed'?'badge-fail':'badge-muted')}>{t[r.status]||r.status}</span></td>
+          <td style={cell}><span className={'badge '+(r.status==='success'?'badge-pass':(r.status==='failed'||r.status==='interrupted')?'badge-fail':'badge-muted')}>{t[r.status]||r.status}</span></td>
           <td dir="ltr" style={cell}>{(r.duration_ms/1000).toFixed(2)} s</td>
           <td style={cell} title={r.estimated?t.estimate:undefined}>{r.status==='running'?'—':number(r.input_tokens)+(r.estimated?' ~':'')}</td>
           <td style={cell} title={r.estimated?t.estimate:undefined}>{r.status==='running'?'—':number(r.output_tokens)+(r.estimated?' ~':'')}</td>

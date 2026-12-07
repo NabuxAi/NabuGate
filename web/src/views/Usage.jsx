@@ -172,9 +172,9 @@ export default function Usage() {
       </div>
 
       {/* Model & Provider Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 24, marginBottom: 24 }}>
-        <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: 24, borderBottom: '1px solid var(--ng-border)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(590px, 100%), 1fr))', gap: 12, marginBottom: 12 }}>
+        <div className="card ng-dense-card" style={{ padding: 0, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--ng-border)' }}>
             <h3 style={{ fontSize: 14, margin: 0 }}>{t('byProvider')}</h3>
           </div>
           {provRows.length === 0 ? (
@@ -183,7 +183,7 @@ export default function Usage() {
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{t('notFound')}</div>
             </div>
           ) : (
-            <table className="tbl" style={{ border: 'none', margin: 0 }}>
+            <div className="ng-table-scroll"><table className="tbl ng-dense-table" style={{ border: 'none', margin: 0 }}>
               <thead><tr><th>{t('provider')}</th><th>{t('requests')}</th><th>{t('tokensTotal')}</th><th>{t('providerCost')}</th><th>{t('cost')}</th></tr></thead>
               <tbody>
                 {provRows.map(([name, v]) => (
@@ -196,12 +196,12 @@ export default function Usage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
-        <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: 24, borderBottom: '1px solid var(--ng-border)' }}>
+        <div className="card ng-dense-card" style={{ padding: 0, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--ng-border)' }}>
             <h3 style={{ fontSize: 14, margin: 0 }}>{t('byModel')}</h3>
           </div>
           {modelRows.length === 0 ? (
@@ -210,8 +210,8 @@ export default function Usage() {
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{t('notFound')}</div>
             </div>
           ) : (
-            <table className="tbl" style={{ border: 'none', margin: 0 }}>
-              <thead><tr><th>{t('model')}</th><th>{t('requests')}</th><th>{t('tokensTotal')}</th><th></th><th>{t('providerCost')}</th><th>{t('cost')}</th></tr></thead>
+            <div className="ng-table-scroll"><table className="tbl ng-dense-table" style={{ border: 'none', margin: 0 }}>
+              <thead><tr><th>{t('model')}</th><th>{t('requests')}</th><th>{t('tokensTotal')}</th><th>{t('providerCost')}</th><th>{t('cost')}</th></tr></thead>
               <tbody>
                 {modelRows.map(([name, v]) => (
                   <tr key={name}>
@@ -219,24 +219,23 @@ export default function Usage() {
                       {name} {badges(v)}
                     </td>
                     <td className="mono">{fmtInt(v.requests || 0)}</td>
-                    <td className="mono">{fmtInt((v.prompt_tokens || 0) + (v.completion_tokens || 0))}</td>
-                    <td style={{ whiteSpace: 'nowrap', display: 'grid', gap: 2 }}>{units(v)}</td>
+                    <td className="mono">{fmtInt((v.prompt_tokens || 0) + (v.completion_tokens || 0))}<div className="ng-usage-units">{units(v)}</div></td>
                     <td className="mono ltr">{usd(v.provider_cost_usd || 0)}</td>
                     <td className="mono ltr">{usd(v.cost_usd)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </div>
 
       {/* API Key Usage Table */}
-      <div className="card" style={{ padding: 0 }}>
-        <div style={{ padding: 24, borderBottom: '1px solid var(--ng-border)' }}>
+      <div className="card ng-dense-card" style={{ padding: 0, minWidth: 0 }}>
+        <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--ng-border)' }}>
           <h3 style={{ fontSize: 14, margin: 0 }}>{t('byKey')}</h3>
         </div>
-        <table className="tbl" style={{ border: 'none' }}>
+        <div className="ng-table-scroll"><table className="tbl ng-dense-table" style={{ border: 'none' }}>
           <thead>
             <tr>
               <th>{t('key')}</th>
@@ -266,7 +265,7 @@ export default function Usage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </Layout>
   );

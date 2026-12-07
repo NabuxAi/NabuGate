@@ -1,28 +1,20 @@
 package adminstore
 
 import (
+	"encoding/json"
+	"log"
 	"strings"
 	"sync"
 	"time"
 )
 
-// RequestLog is the recent-calls view the console shows.
-//
-// Deliberately in memory and deliberately bounded. The persisted counters
-// answer "how much has this project spent", which is the question that has to
-// survive a restart; this answers "what did my key just do", which is the
-// question somebody asks with the failing request still on their screen. Making
-// it durable would mean a disk write on every call through the gateway and a
-// state file that grows without limit, to keep answering a question nobody asks
-// about last month.
-//
-// So: a fixed ring, oldest entry overwritten, empty after a restart. The
-// console says as much rather than presenting an empty log as "no traffic".
+// RequestLog is a bounded in-memory view backed by a compact journal when configured.
 type RequestLog struct {
 	mu      sync.RWMutex
 	entries []RequestEntry
 	next    int
 	filled  bool
+	journal *Journal
 }
 
 // RequestEntry is one call through the gateway.
@@ -54,6 +46,24 @@ func NewRequestLog(size int) *RequestLog {
 	return &RequestLog{entries: make([]RequestEntry, size)}
 }
 
+// OpenRequestLog restores recent rows from the same volume as console state.
+func OpenRequestLog(path string, size int) (*RequestLog, error) {
+	l := NewRequestLog(size)
+	j, err := OpenJournal(path, DefaultJournalBytes, func(b []byte) {
+		var e RequestEntry
+		if json.Unmarshal(b, &e) == nil && !e.At.IsZero() {
+			l.addLocked(e)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	l.journal = j
+	return l, nil
+}
+
+func (l *RequestLog) Persistent() bool { return l != nil && l.journal != nil }
+
 // Add records one call, overwriting the oldest entry once the ring is full.
 func (l *RequestLog) Add(e RequestEntry) {
 	if l == nil {
@@ -64,6 +74,13 @@ func (l *RequestLog) Add(e RequestEntry) {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if err := l.journal.Append(e); err != nil {
+		log.Printf("request journal append failed: %v", err)
+	}
+	l.addLocked(e)
+}
+
+func (l *RequestLog) addLocked(e RequestEntry) {
 	l.entries[l.next] = e
 	l.next = (l.next + 1) % len(l.entries)
 	if l.next == 0 {
