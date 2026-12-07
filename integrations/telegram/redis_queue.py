@@ -157,6 +157,14 @@ class RedisQueue:
         return self._enqueue("desk:"+owner,{"kind":"business_text","key":key},
             prompt,"tg:desk:seen:"+key,DIRECT_TTL)
 
+    def enqueue_business_voice(self,owner,key,lang):
+        return self._enqueue("desk:"+owner,{"kind":"business_voice","key":key,"notice_lang":lang},
+            "Transcribe the explicitly selected voice note","tg:desk:seen:"+key,DIRECT_TTL)
+
+    def defer(self,job):
+        # Keep the pending stream entry durable; allow unrelated jobs to run.
+        self.r.call("ZADD","tg:retry",min(job["expires"],time.time()+15),job["id"])
+
     def business_status(self,key):
         raw=self.r.call("GET","tg:desk:result:"+key)
         if raw is not None:
@@ -185,10 +193,13 @@ class RedisQueue:
         """ + TIMING + """
         return 1
         """
-        return self.r.call("EVAL",script,5,STREAM,
+        result=self.r.call("EVAL",script,5,STREAM,
             "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),
             "tg:desk:result:"+job["target"]["key"],"tg:timing",GROUP,job["id"],
-            json.dumps({"status":status,"text":bounded_text(text)},ensure_ascii=False),elapsed_ms(job))
+            json.dumps({"status":status,"text":bounded_text(text),**({"plain":True} if job["target"]["kind"]=="business_voice" else {})},ensure_ascii=False),elapsed_ms(job))
+
+        self.r.call("ZREM","tg:retry",job["id"])
+        return result
 
     def depth(self):
         return self.r.call("XLEN",STREAM)
@@ -196,15 +207,27 @@ class RedisQueue:
     def claim(self):
         # Reclaim the sole consumer's existing PEL after a process restart.
         # The service must run exactly one worker.
+        cursor="0"
         while True:
-            cursor="0" if self.recovering else ">"
-            result=self.r.call("XREADGROUP","GROUP",GROUP,CONSUMER,"COUNT",1,"STREAMS",STREAM,cursor)
-            if not result or not result[0][1]:
-                if self.recovering:
-                    self.recovering=False
+            due=self.r.call("ZRANGEBYSCORE","tg:retry","-inf",time.time(),"LIMIT",0,1)
+            if due:
+                entry=self.r.call("XRANGE",STREAM,due[0],due[0])
+                if not entry:
+                    self.r.call("ZREM","tg:retry",due[0])
                     continue
-                return None
-            ident,fields=result[0][1][0]
+                ident,fields=entry[0]
+            else:
+                result=self.r.call("XREADGROUP","GROUP",GROUP,CONSUMER,"COUNT",1,"STREAMS",STREAM,cursor if self.recovering else ">")
+                if not result or not result[0][1]:
+                    if self.recovering:
+                        self.recovering=False
+                        continue
+                    return None
+                ident,fields=result[0][1][0]
+                retry=self.r.call("ZSCORE","tg:retry",ident)
+                if retry is not None and float(retry)>time.time():
+                    cursor=ident
+                    continue
             job=json.loads(fields[1])
             job["id"]=ident
             state=self.r.call("GET","tg:state:"+ident)
@@ -227,9 +250,12 @@ class RedisQueue:
     def finish(self,job,status):
         if status not in ("delivered","expired","failed","needs_review"):
             raise QueueError("invalid completion state")
-        return self.r.call("EVAL",FINISH,5,STREAM,
+        result=self.r.call("EVAL",FINISH,5,STREAM,
             "tg:state:"+job["id"],"tg:user:"+str(job["uid"]),"tg:stats","tg:timing",
             GROUP,job["id"],status,elapsed_ms(job))
+
+        self.r.call("ZREM","tg:retry",job["id"])
+        return result
 
     def stats(self):
         raw=self.r.call("HGETALL","tg:stats")

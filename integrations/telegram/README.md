@@ -169,3 +169,16 @@ and are not recorded in private memory or executed as instructions.
 No group, guest, inline or Desk audio access. A user can reply to the
 returned transcript to request a summary or translation. If the ASR
 container address changes, update the private service configuration.
+
+### Windows CPU transcription and explicit Desk voice replies
+The production adapter uses only the signed loopback Windows STT route at
+127.0.0.1:18437, with a systemd LoadCredential named windows-stt-signing-key.
+No server-side Whisper fallback. For Desk owner-authored mentions, the CRM
+fetches only the selected voice with its own Telegram bot credentials and
+sends bounded Opus bytes over the existing private Unix socket. A private
+0600 spool retains at most 24 clips / 24 MB; Redis stores references only.
+The worker defers unavailable Windows voice jobs for 15 seconds, while
+unrelated jobs can proceed. The existing 30-minute expiry still applies.
+Completed audio is deleted; abandoned files are cleaned after one hour.
+Transcript is returned as plain text without Qwen rewriting. No media
+in Inline, guest or group chats. No changes to CRM bot credentials.
