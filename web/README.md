@@ -89,3 +89,34 @@ framework — styling is plain CSS driven by design tokens in
 `shell.css`; the landing and docs pages add `landing.css` and `docs.css`. Icons
 are inline SVG (`src/components/Icon.jsx`). Fonts: Vazirmatn for Persian,
 Inter for English, JetBrains Mono for code, self-hosted (see above).
+
+### Additional interface languages
+
+The language picker accepts the ISO 639-1 registry (184 codes), while Persian,
+English and Arabic retain their existing built-in routes. Additional languages
+use `?lang=xx` and a persisted language preference. The offline JSON packs in
+`src/i18n/catalogs/` are loaded only when selected. Partial packs are labeled
+as such. Missing static UI strings can be translated by the on-device browser
+Translator API when that language pair is supported; otherwise English is
+used and a fallback notice is displayed. Browser translation does not translate
+customer data, request bodies, credentials, or arbitrary API responses.
+The browser API is not universal across devices or languages.
+
+To audit or extend the offline static-string catalog:
+
+```sh
+node scripts/generate-locales.mjs --check
+node scripts/generate-locales.mjs --extract
+# Configure NABU_TRANSLATION_BASE_URL, NABU_TRANSLATION_API_KEY and
+# NABU_TRANSLATION_MODEL using your existing secure environment, then:
+node scripts/generate-locales.mjs --languages=fr,es --max-batches=20
+# Explicit --all iterates every additional registered language, with a batch cap.
+npm run build
+python3 scripts/smoke-i18n.py --chrome /path/to/chrome
+```
+
+Generation consumes model requests only when explicitly invoked. The script
+preserves validated existing translations, validates placeholders and saves
+completed batches. Static dictionary coverage is not equivalent to full
+localization of documentation, JSX-rich text, or deployment-provided metadata.
+For custom plans, set `name_i18n` and `description_i18n` in the plan configuration.

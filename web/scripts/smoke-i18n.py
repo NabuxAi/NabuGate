@@ -1,0 +1,62 @@
+"""Run against the built frontend with a fake read-only API and temporary Chrome profiles."""
+import argparse
+import functools
+import http.server
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--chrome', default='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+args = parser.parse_args()
+dist = pathlib.Path(__file__).resolve().parent.parent / 'dist'
+fixture = {'id':'gateway','name':'کلیدهای گیت‌وی','description':'دسترسی به کلیدهای خود سرور، با هزینهٔ مصرف جدا از اشتراک.','price_usd':9,'days':30,'unlocks_all':True,'unlocks':7,'markup':1.4,'includes_credit_usd':2,'popular':True}
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_): pass
+    def json_response(self, value):
+        body=json.dumps(value).encode()
+        self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_GET(self):
+        u=urlparse(self.path)
+        if u.path=='/api/status': return self.json_response({'authenticated':True,'payments_enabled':True})
+        if u.path=='/api/plans': return self.json_response({'plans':[fixture],'balance':20})
+        if u.path=='/healthz': return self.json_response({'status':'ok'})
+        if u.path.startswith('/api/'): return self.json_response({'email':'fixture@example.invalid','balance':20})
+        if u.path.startswith('/panel/'):
+            body=(dist/'index.html').read_text().replace('</head>', '<script>Object.defineProperty(globalThis,"Translator",{value:undefined,configurable:true});</script></head>')
+            if 'switch=ur' in u.query:
+                body=body.replace('</body>','<script>let i=setInterval(()=>{let x=document.querySelector("select.language-select");if(x){clearInterval(i);x.value="ur";x.dispatchEvent(new Event("change",{bubbles:true}));}},100);</script></body>')
+            b=body.encode()
+            self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
+        return super().do_GET()
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(dist)))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+cases=[
+('en','ltr','Gateway keys','?lang=en'),
+('fa','rtl','کلیدهای گیت‌وی','?lang=fa'),
+('ar','rtl','مفاتيح البوابة','?lang=ar'),
+('fr','ltr','Clés de la passerelle','?lang=fr'),
+('ur','rtl','گیٹ وے کیز','?lang=ur'),
+('ja','ltr','ゲートウェイキー','?lang=ja'),
+('aa','ltr','Translation unavailable','?lang=aa'),
+('ur','rtl','گیٹ وے کیز','?lang=fr&switch=ur'),
+]
+def run(case):
+    lang,direction,expected,query=case
+    with tempfile.TemporaryDirectory(prefix='nabugate-i18n-smoke-') as profile:
+        cmd=[args.chrome,'--headless','--disable-gpu','--no-first-run','--disable-sync','--disable-background-networking','--disable-default-apps','--no-default-browser-check','--user-data-dir='+profile,'--virtual-time-budget=12000','--dump-dom',f'http://127.0.0.1:{server.server_port}/panel/plans{query}']
+        proc=subprocess.run(cmd,capture_output=True,text=True,timeout=45)
+        html=proc.stdout
+        assert f'lang="{lang}"' in html and f'dir="{direction}"' in html and expected in html and ('9.00' in html or '۹.۰۰' in html), (case,proc.returncode,html[-800:])
+        assert 'fixture@example.invalid' in html, 'fake session did not load'
+        return f'{query}: {lang}/{direction} PASS'
+try:
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        for result in executor.map(run,cases): print(result,flush=True)
+finally:
+    server.shutdown()

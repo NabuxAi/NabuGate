@@ -1,7 +1,9 @@
 import { useId } from 'react';
 import Icon from './Icon.jsx';
-import { LANGS, useI18n } from '../i18n/index.jsx';
+import { LANGS, useI18n, useT } from '../i18n/index.jsx';
 import { useTheme } from '../useTheme.js';
+import { BUILTIN } from '../i18n/languages.js';
+import { hasPack } from '../i18n/autoTranslate.js';
 
 /* The NabuGate mark: three routes converging on one gate. */
 export function Logo({ size = 36 }) {
@@ -31,24 +33,29 @@ export function Logo({ size = 36 }) {
   );
 }
 
-/* A two-way segmented switch; with more languages it still lays out as pills. */
+const LANGUAGE_T = {
+  en: { language: 'Language', builtin: 'Built-in languages', packs: 'Translation packs (partial)', auto: 'Other languages — browser translation', loading: 'Preparing browser translation…', ready: 'Automatic translation (may be incomplete)', unavailable: 'Translation unavailable — English fallback', partial: 'Partial translation — English fallback', download: 'Select again to download the browser language pack', retry: 'Enable translation' },
+  fa: { language: 'زبان', builtin: 'زبان‌های اصلی', packs: 'بسته‌های ترجمه (جزئی)', auto: 'زبان‌های دیگر — ترجمه مرورگر', loading: 'در حال آماده‌سازی ترجمه…', ready: 'ترجمه خودکار (ممکن است ناقص باشد)', unavailable: 'ترجمه در دسترس نیست — نمایش انگلیسی', partial: 'ترجمه جزئی — نمایش انگلیسی', download: 'برای دانلود بسته زبان دوباره انتخاب کنید', retry: 'فعال‌کردن ترجمه' },
+  ar: { language: 'اللغة', builtin: 'اللغات الأساسية', packs: 'حزم الترجمة (جزئية)', auto: 'لغات أخرى — ترجمة المتصفح', loading: 'جارٍ إعداد الترجمة…', ready: 'ترجمة تلقائية (قد تكون غير مكتملة)', unavailable: 'الترجمة غير متاحة — العرض بالإنجليزية', partial: 'ترجمة جزئية — العرض بالإنجليزية', download: 'اختر مجدداً لتنزيل حزمة اللغة', retry: 'تفعيل الترجمة' },
+};
 export function LangSwitch({ className = '', size }) {
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, translationStatus: status } = useI18n();
+  const t = useT(LANGUAGE_T);
+  const other = Object.values(LANGS).filter(l => !BUILTIN.includes(l.code));
+  const sort = (a,b) => a.name.localeCompare(b.name, 'en');
+  const options = list => list.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.name} ({l.code.toUpperCase()})</option>);
+  const packaged = other.filter(l => hasPack(l.code)).sort(sort);
+  const remaining = other.filter(l => !hasPack(l.code)).sort(sort);
+  const message = status === 'checking' || status === 'loading' ? t('loading') : status && status !== 'builtin' ? t(status) : '';
   return (
-    <div className={'seg ' + (size === 'sm' ? 'seg-sm ' : '') + className} role="group" aria-label="Language / زبان">
-      {Object.values(LANGS).map((l) => (
-        <button
-          key={l.code}
-          type="button"
-          lang={l.code}
-          className={'seg-btn' + (lang === l.code ? ' active' : '')}
-          aria-pressed={lang === l.code}
-          title={l.name}
-          onClick={() => setLang(l.code)}
-        >
-          {l.short}
-        </button>
-      ))}
+    <div className={'language-picker ' + className}>
+      <select aria-label={t('language')} title={message || t('language')} className="input language-select" value={lang} onChange={e => setLang(e.target.value)}>
+        <optgroup label={t('builtin')}>{options(BUILTIN.map(c => LANGS[c]))}</optgroup>
+        {packaged.length > 0 && <optgroup label={t('packs')}>{options(packaged)}</optgroup>}
+        <optgroup label={t('auto')}>{options(remaining)}</optgroup>
+      </select>
+      {message && <small className="language-status" role="status">{message}</small>}
+      {status === 'download' && <button className="btn btn-sm btn-ghost" onClick={() => setLang(lang)}>{t('retry')}</button>}
     </div>
   );
 }
@@ -57,8 +64,8 @@ export function ThemeToggle({ className = '' }) {
   const { theme, toggleTheme } = useTheme();
   const { lang } = useI18n();
   const label = theme === 'dark'
-    ? ({ fa: 'حالت روز', en: 'Light mode', ar: 'الوضع الفاتح' }[lang] || 'حالت روز')
-    : ({ fa: 'حالت شب', en: 'Dark mode', ar: 'الوضع الداكن' }[lang] || 'حالت شب');
+    ? ({ fa: 'حالت روز', en: 'Light mode', ar: 'الوضع الفاتح' }[lang] || 'Light mode')
+    : ({ fa: 'حالت شب', en: 'Dark mode', ar: 'الوضع الداكن' }[lang] || 'Dark mode');
   return (
     <button type="button" className={'icon-btn ' + className} onClick={toggleTheme} aria-label={label} title={label}>
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />

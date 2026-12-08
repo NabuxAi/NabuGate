@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, useEffect, useSyncExternalStore } from 'react';
 
 /*
  * Languages for the landing page, the docs and the console.
@@ -14,16 +14,13 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
  * children render; a switch re-renders the whole tree from the root.
  */
 
-export const LANGS = {
-  fa: { code: 'fa', dir: 'rtl', name: 'فارسی', short: 'فا', locale: 'fa-IR' },
-  en: { code: 'en', dir: 'ltr', name: 'English', short: 'EN', locale: 'en-US' },
-  ar: { code: 'ar', dir: 'rtl', name: 'العربية', short: 'عر', locale: 'ar' },
-};
+import { LANGS, BUILTIN, supportedLanguage } from './languages.js';
+import { activateTranslation, sourceTranslation, subscribeTranslation, translationRevision, translationStatus } from './autoTranslate.js';
+export { LANGS } from './languages.js';
 export const DEFAULT_LANG = 'fa';
 const STORAGE_KEY = 'nabugate_lang';
-const PREFIX_RE = new RegExp(`^\\/(${Object.keys(LANGS).join('|')})(?=\\/|$)`);
-
-const supported = (l) => (l && Object.prototype.hasOwnProperty.call(LANGS, l) ? l : null);
+const PREFIX_RE = new RegExp(`^\\/(${BUILTIN.join('|')})(?=\\/|$)`);
+const supported = supportedLanguage;
 
 function readStored() {
   try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
@@ -61,7 +58,8 @@ export function detectLang() {
   }
   const stored = supported(readStored());
   if (stored) return stored;
-  return isIranHost() ? 'fa' : 'en';
+  if (isIranHost()) return 'fa';
+  return supported(window.navigator.language) || 'en';
 }
 
 let current = isIranHost() ? 'fa' : 'en';
@@ -74,6 +72,11 @@ export const getLang = () => current;
 export function langHref(href, lang = current) {
   if ((lang === 'fa' && isIranHost()) || !href.startsWith('/') || href.startsWith('//')) return href;
   const [path, hash] = href.split('#');
+  if (!BUILTIN.includes(lang)) {
+    const url = new URL(path, window.location.origin);
+    url.searchParams.set('lang', lang);
+    return url.pathname + url.search + (hash === undefined ? '' : '#' + hash);
+  }
   const base = path === '/' ? `/${lang}` : `/${lang}${path}`;
   return hash === undefined ? base : `${base}#${hash}`;
 }
@@ -157,7 +160,10 @@ function interpolate(str, vars) {
  */
 export function translate(dict, lang, key, vars) {
   let v = dict?.[lang]?.[key];
-  if (v === undefined && lang !== 'fa') v = dict?.en?.[key];
+  if (v === undefined && lang !== 'fa') {
+    v = dict?.en?.[key];
+    if (typeof v === 'string') v = sourceTranslation(v, lang);
+  }
   if (v === undefined && (lang === 'fa' || isIranHost())) v = dict?.fa?.[key];
   if (v === undefined && lang === 'fa') v = dict?.en?.[key];
   if (v === undefined) {
@@ -183,20 +189,24 @@ export function I18nProvider({ children }) {
     return l;
   });
 
-  const setLang = useCallback((l) => {
-    if (!supported(l)) return;
+  const revision = useSyncExternalStore(subscribeTranslation, translationRevision, translationRevision);
+  useEffect(() => { activateTranslation(lang, false); }, []);
+  const setLang = useCallback((value) => {
+    const l = supported(value);
+    if (!l) return;
+    activateTranslation(l, true);
     writeStored(l);
     apply(l);
     // Keep an explicit URL in step with the switch, or a reload would put the
     // old language back.
     const url = new URL(window.location.href);
     let changed = false;
-    if (url.searchParams.has('lang')) {
+    if (url.searchParams.has('lang') || !BUILTIN.includes(l)) {
       url.searchParams.set('lang', l);
       changed = true;
     }
     if (langFromPath(url.pathname)) {
-      url.pathname = url.pathname.replace(PREFIX_RE, '/' + l);
+      url.pathname = BUILTIN.includes(l) ? url.pathname.replace(PREFIX_RE, '/' + l) : stripLangPrefix(url.pathname);
       changed = true;
     }
     if (changed) window.history.replaceState(window.history.state, '', url.toString());
@@ -204,8 +214,8 @@ export function I18nProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ lang, dir: LANGS[lang].dir, locale: LANGS[lang].locale, isRTL: LANGS[lang].dir === 'rtl', setLang }),
-    [lang, setLang],
+    () => ({ lang, dir: LANGS[lang].dir, locale: LANGS[lang].locale, isRTL: LANGS[lang].dir === 'rtl', setLang, revision, translationStatus: translationStatus() }),
+    [lang, setLang, revision],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -216,6 +226,6 @@ export function useI18n() {
 
 /* t(key, vars) bound to a component's own dictionary and the active language. */
 export function useT(dict) {
-  const { lang } = useContext(I18nContext);
-  return useCallback((key, vars) => translate(dict, lang, key, vars), [dict, lang]);
+  const { lang, revision } = useContext(I18nContext);
+  return useCallback((key, vars) => translate(dict, lang, key, vars), [dict, lang, revision]);
 }

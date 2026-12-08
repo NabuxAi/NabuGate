@@ -8,7 +8,7 @@
  */
 
 /* ---- Type per language ---------------------------------------------------- */
-html[lang="en"] {
+html[dir="ltr"] {
   --ng-font: 'Inter', 'Vazirmatn', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 body { font-family: var(--ng-font); line-height: 1.6; text-rendering: optimizeLegibility; }
@@ -575,3 +575,7 @@ html[lang="en"] .tbl thead th { text-transform: uppercase; letter-spacing: 0.05e
 .day-track { block-size: 8px; border-radius: 99px; background: var(--ng-border-card); overflow: hidden; }
 .day-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--ng-accent); }
 .day-cost { font-weight: 700; text-align: end; }
+
+.language-picker { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; max-width:160px; }
+.language-select { max-width:100%; width:100%; min-width:78px; font-size:12px; padding:5px 8px; }
+.language-status { max-width:160px; color:var(--ng-muted); font-size:10px; line-height:1.35; overflow-wrap:anywhere; }

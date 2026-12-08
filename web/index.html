@@ -18,14 +18,14 @@
         try {
           var q = new URLSearchParams(location.search).get('lang');
           var m = /^\/(fa|en|ar)(?=\/|$)/.exec(location.pathname);
-          l = (q === 'fa' || q === 'en' || q === 'ar') ? q : (m ? m[1] : localStorage.getItem('nabugate_lang'));
+          l = /^[a-z]{2}$/i.test(q || '') ? q.toLowerCase() : (m ? m[1] : localStorage.getItem('nabugate_lang'));
           t = localStorage.getItem('theme');
         } catch (e) {}
-        if (l !== 'fa' && l !== 'en' && l !== 'ar') {
+        if (!/^[a-z]{2}$/.test(l || '')) {
           l = /\.ir$/i.test(location.hostname || '') ? 'fa' : 'en';
         }
         d.setAttribute('lang', l);
-        d.setAttribute('dir', l === 'en' ? 'ltr' : 'rtl');
+        d.setAttribute('dir', /^(ar|fa|he|ur|ps|sd|ug|dv|yi|ks)$/.test(l) ? 'rtl' : 'ltr');
         d.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
         var c = document.querySelector('meta[name="theme-color"]');
         if (c) c.setAttribute('content', t === 'light' ? '#f5f7fc' : '#070b16');
@@ -33,7 +33,7 @@
         // of after the app has rendered the text that needs it. The build
         // writes the hashed file names in (vite.config.js); left as
         // placeholders (the dev server), nothing is preloaded.
-        var f = l === 'en' ? '__FONT_EN__' : '__FONT_FA__';
+        var f = d.dir === 'rtl' ? '__FONT_FA__' : '__FONT_EN__';
         if (f.charAt(0) === '/') {
           var k = document.createElement('link');
           k.rel = 'preload'; k.as = 'font'; k.type = 'font/woff2'; k.crossOrigin = 'anonymous'; k.href = f;

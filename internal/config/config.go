@@ -113,7 +113,9 @@ type Plan struct {
 	Name string `yaml:"name"`
 	// Description is shown on the plan card; one sentence, in the console's
 	// language, not English-only.
-	Description string `yaml:"description"`
+	Description     string            `yaml:"description"`
+	NameI18n        map[string]string `yaml:"name_i18n"`
+	DescriptionI18n map[string]string `yaml:"description_i18n"`
 
 	PriceUSD float64 `yaml:"price_usd"`
 	// Days is one term. 30 is a month here; nothing computes calendar months,

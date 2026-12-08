@@ -1,3 +1,4 @@
+import { sourceTranslation } from '../i18n/autoTranslate.js';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Layout from '../components/Layout.jsx';
 import Icon from '../components/Icon.jsx';
@@ -128,7 +129,7 @@ export default function Docs({ embedded = false, signedIn = false }) {
     return () => io.disconnect();
   }, [active, lang, rendered]);
 
-  const title = (item) => item[lang] || item[DEFAULT_LANG];
+  const title = (item) => item[lang] || sourceTranslation(item.en, lang) || item[DEFAULT_LANG];
   const q = query.trim().toLowerCase();
   const groups = useMemo(
     () => GROUPS.map((g) => ({
@@ -144,7 +145,7 @@ export default function Docs({ embedded = false, signedIn = false }) {
   const activeItem = ALL[idx] || ALL[0];
   const activeGroup = GROUPS.find((g) => g.items.some((i) => i.id === active)) || GROUPS[0];
 
-  const Content = CONTENT[lang] || CONTENT[DEFAULT_LANG];
+  const Content = CONTENT[lang] || CONTENT.en || CONTENT[DEFAULT_LANG];
 
   const sidebar = (
     <aside className={'docs-nav' + (menuOpen ? ' open' : '')}>

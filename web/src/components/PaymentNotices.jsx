@@ -1,4 +1,5 @@
-import { usd, toman, fmtInt, fmtDate, useT } from '../i18n/index.jsx';
+import { usd, toman, fmtInt, fmtDate, useT, getLang } from '../i18n/index.jsx';
+import { planText } from '../i18n/planText.js';
 import Icon from './Icon.jsx';
 
 /*
@@ -69,6 +70,33 @@ const T = {
     tomanDue: (v) => <>You pay <strong>{v.toman}</strong> (today’s gateway rate: {v.rate} per dollar). {v.usd} lands in your wallet.</>,
     tomanRate: 'Amounts are paid in toman at today’s gateway rate: {rate} per dollar.',
   },
+  ar: {
+    payments_disabled: "الدفع الإلكتروني غير مفعل. تواصل مع الدعم لشحن الرصيد يدوياً.",
+    amount_out_of_range: "يجب أن يكون المبلغ بين {min} و{max}.",
+    gateway_refused: "رفضت بوابة الدفع إنشاء الفاتورة. لم يُخصم شيء؛ حاول لاحقاً أو اختر بوابة أخرى.",
+    bridge_unreachable: "خدمة الدفع غير متاحة الآن. لم يُخصم شيء؛ حاول مجدداً بعد قليل.",
+    insufficient_balance: "رصيدك ({balance}) لا يكفي للاشتراك ({price})؛ ينقصك {shortfall}.",
+    plan_switch_needs_confirm: "يتبقى {days} يوم من اشتراكك «{name}»، وستفقدها عند التغيير.",
+    no_such_plan: "لم تعد هذه الخطة موجودة. أعد تحميل الصفحة لرؤية الخطط الحالية.",
+    plan_unavailable: "هذه الخطة غير متاحة مؤقتاً. حاول لاحقاً.",
+    no_checkout: "لم ترجع بوابة الدفع رابط المتابعة. حاول بعد قليل.",
+    generic: "تعذر تنفيذ الطلب{status}. حاول مجدداً.",
+    httpStatus: " (الرمز {code})",
+    details: "التفاصيل",
+    sep: "، ",
+    credited: "تم تأكيد الدفع وإضافة الرصيد.",
+    creditedBalance: "تم تأكيد الدفع وإضافة الرصيد. رصيدك الحالي: {balance}",
+    subscribed: "تم تفعيل اشتراك «{name}» حتى {date}.",
+    gateway: "بوابة الدفع",
+    chooseLater: "سأختار في صفحة الدفع",
+    bankRate: "يخصم البنك المقابل بالتومان حسب سعر اليوم، ويضاف هذا المبلغ بالدولار إلى محفظتك.",
+    tomanRate: "تُدفع المبالغ بالتومان حسب سعر اليوم في البوابة: {rate} لكل دولار.",
+    stillPending: (v) => <><strong>عدد المدفوعات التي تنتظر التأكيد: {v.n}.</strong> قد يستغرق الأمر دقائق. يتم التحقق عند فتح الصفحة وإضافة الرصيد مرة واحدة عند التأكيد.</>,
+    failed: (v) => <><strong>عدد المدفوعات الفاشلة أو الملغاة: {v.n}.</strong> لم يُضف شيء إلى الرصيد. إذا خُصم المبلغ، يعيده البنك خلال 72 ساعة.</>,
+    underpaid: (v) => <><strong>المبلغ المدفوع أقل من الفاتورة.</strong> لم يضف تلقائياً. أرسل معرف الفاتورة {v.ids} إلى الدعم للمراجعة.</>,
+    disabled: () => <><strong>بوابة الدفع غير مفعلة.</strong> يجب على المسؤول ضبط <code dir="ltr">NABUPAY_URL</code> و<code dir="ltr">NABUPAY_SECRET</code>. تواصل مع الدعم للشحن اليدوي.</>,
+    tomanDue: (v) => <>تدفع <strong>{v.toman}</strong> (سعر اليوم: {v.rate} لكل دولار). يضاف {v.usd} إلى محفظتك.</>,
+  },
 };
 
 const KNOWN = new Set([
@@ -106,7 +134,7 @@ function sentence(t, err) {
         shortfall: usd(d.shortfall_usd),
       });
     case 'plan_switch_needs_confirm':
-      return t('plan_switch_needs_confirm', { name: d.current_name || d.current_plan || '', days: fmtInt(d.days_left) });
+      return t('plan_switch_needs_confirm', { name: planText({ plan_id: d.current_plan, name: d.current_name }, 'name', getLang()), days: fmtInt(d.days_left) });
     default:
       if (KNOWN.has(err.code)) return t(err.code);
       return t('generic', { status: err.status ? t('httpStatus', { code: fmtInt(err.status) }) : '' });
@@ -172,7 +200,7 @@ export function SettleBanners({ result, hidePending = false }) {
         <div className="card banner-ok" role="status">
           <Icon name="key" size={18} />
           <div className="pay-msg">
-            {t('subscribed', { name: result.subscribed.name || result.subscribed.plan_id, date: fmtDate(result.subscribed.expires_at) })}
+            {t('subscribed', { name: planText(result.subscribed, 'name', getLang()), date: fmtDate(result.subscribed.expires_at) })}
           </div>
         </div>
       )}

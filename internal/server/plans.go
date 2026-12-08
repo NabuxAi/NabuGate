@@ -25,15 +25,17 @@ import (
 // the glob list would tell every signed-in user which upstreams exist by what
 // this gateway calls them, which is the catalogue's job and not a price list's.
 type planView struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Description string  `json:"description,omitempty"`
-	PriceUSD    float64 `json:"price_usd"`
-	Days        int     `json:"days"`
-	Markup      float64 `json:"markup"`
-	MinCharge   float64 `json:"min_charge_usd,omitempty"`
-	Credit      float64 `json:"includes_credit_usd,omitempty"`
-	Popular     bool    `json:"popular,omitempty"`
+	ID              string            `json:"id"`
+	Name            string            `json:"name"`
+	Description     string            `json:"description,omitempty"`
+	NameI18n        map[string]string `json:"name_i18n,omitempty"`
+	DescriptionI18n map[string]string `json:"description_i18n,omitempty"`
+	PriceUSD        float64           `json:"price_usd"`
+	Days            int               `json:"days"`
+	Markup          float64           `json:"markup"`
+	MinCharge       float64           `json:"min_charge_usd,omitempty"`
+	Credit          float64           `json:"includes_credit_usd,omitempty"`
+	Popular         bool              `json:"popular,omitempty"`
 	// Providers is how many upstreams the plan unlocks here, and whether that
 	// is all of them — enough to compare two plans without naming internals.
 	Unlocks    int  `json:"unlocks"`
@@ -48,6 +50,7 @@ func (s *Server) planViews() []planView {
 	for _, p := range s.plans {
 		v := planView{
 			ID: p.ID, Name: p.Name, Description: p.Description,
+			NameI18n: p.NameI18n, DescriptionI18n: p.DescriptionI18n,
 			PriceUSD: p.PriceUSD, Days: p.Term(), Markup: p.Rate(),
 			MinCharge: p.MinChargeUSD, Credit: p.IncludesCreditUSD,
 			Popular: p.Popular,

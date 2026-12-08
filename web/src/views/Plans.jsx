@@ -2,7 +2,8 @@ import { navigate } from '../nav.js';
 import { useEffect, useState } from 'react';
 import Layout from '../components/Layout.jsx';
 import * as api from '../api.js';
-import { usd, toman, fmtInt, fmtNum, fmtDate, useT } from '../i18n/index.jsx';
+import { usd, toman, fmtInt, fmtNum, fmtDate, useT, useI18n } from '../i18n/index.jsx';
+import { planText } from '../i18n/planText.js';
 import { usePayment, MIN_USD, MAX_USD } from '../components/usePayment.js';
 import { PayError, SettleBanners, PaymentsDisabled, GatewayPicker, BankRateNote, TomanOf, newIdempotencyKey } from '../components/PaymentNotices.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
@@ -177,6 +178,82 @@ const T = {
     faq5a: () => <>It means your balance has hit zero. Top up any amount and the key works again instantly; no need to create a new one. So it never catches you off guard, responses carry the <code>X-Nabu-Balance-Warning: low</code> header once your balance drops below $1.</>,
     footer: 'All amounts are in US dollars (USD). Credit cannot be withdrawn as cash or transferred between accounts. NabuGate adds no fees of its own; any gateway fee is shown on the bank’s page.',
   },
+  ar: {
+    starterName: "البداية",
+    starterBlurb: "لتجربة النماذج والمشاريع الصغيرة.",
+    starterP1: "حوالي 2 إلى 10 ملايين رمز في النماذج الخفيفة",
+    starterP2: "الوصول إلى جميع النماذج التي يسمح بها مفتاحك",
+    starterP3: "دون تاريخ انتهاء",
+    proName: "احترافي",
+    proBlurb: "للتطوير اليومي وربط أدواتك.",
+    proP1: "يدعم Cursor وCline وClaude Code",
+    proP2: "مفاتيح متعددة بحصص منفصلة",
+    proP3: "تنبيه بانخفاض الرصيد في كل استجابة (ترويسة X-Nabu-Balance-Warning)",
+    teamName: "الفريق",
+    teamBlurb: "للفرق والأتمتة المستمرة.",
+    teamP1: "مفتاح لكل تطبيق",
+    teamP2: "قيود المصدر ومزود الخدمة لكل مفتاح",
+    teamP3: "تقارير الاستخدام حسب المفتاح والنموذج",
+    title: "الخطط وشحن الرصيد",
+    subtitle: "ادفع حسب الاستخدام؛ الرصيد لا ينتهي",
+    subActivated: "تم تفعيل الاشتراك حتى {date}.",
+    subEnded: "تم إنهاء الاشتراك. تظل مفاتيحك الخاصة تعمل دون تغيير.",
+    plansLoadErr: "تعذر تحميل الخطط. تحقق من الاتصال وحاول مجدداً.",
+    retry: "إعادة المحاولة",
+    payDiff: "دفع الفرق وتفعيل الاشتراك",
+    payDiffShort: "ادفع {amount} وفعّل الاشتراك",
+    shortNote: "رصيدك الحالي {balance}؛ تدفع الفرق فقط ({amount}) ويتم تفعيل الاشتراك تلقائياً بعد تأكيد الدفع.",
+    confirmTitle: "تغيير الاشتراك؟",
+    confirmBody: "يتبقى {days} يوم من اشتراكك الحالي «{name}». تفعيل «{next}» يلغي هذه الأيام دون استرداد.",
+    confirmYes: "نعم، غيّر الاشتراك",
+    cancel: "إلغاء",
+    recommended: "موصى به",
+    credit: "رصيد",
+    redirecting: "جارٍ التحويل إلى بوابة الدفع…",
+    payAmount: "ادفع {amount}",
+    subsTitle: "اشتراكات مفاتيحنا",
+    subsBadge: "منفصلة عن شحن الرصيد",
+    subsIntro: "يتيح الاشتراك استخدام مفاتيح خادمنا، بينما تُخصم تكلفة الاستخدام بشكل منفصل من رصيدك. عند استخدام مفتاحك الخاص لا تحتاج إلى اشتراك ولا يُخصم شيء من رصيدك؛ يحاسبك مزود الخدمة مباشرة.",
+    activeUntil: "فعال حتى",
+    expiredOn: "انتهى في",
+    endSub: "إنهاء الاشتراك",
+    perDays: "/ {n} يوم",
+    allServices: "جميع الخدمات",
+    nServices: "{n} خدمة",
+    withOurKey: "بمفتاحنا",
+    markup: "معامل تكلفة الاستخدام بمفتاحنا",
+    giftCredit: "رصيد إضافي",
+    activating: "جارٍ التفعيل…",
+    renew: "تجديد لمدة {n} يوم",
+    activate: "تفعيل — {price}",
+    fromBalance: "يُخصم من رصيد حسابك وليس من بطاقتك. إذا كان الرصيد غير كافٍ، اشحنه أولاً من هذه الصفحة.",
+    customTitle: "مبلغ مخصص",
+    customRange: "الحد الأدنى {min} والأقصى {max} دولار",
+    dollars: "دولار أمريكي",
+    pay: "دفع",
+    howTitle: "كيف تتم عملية الدفع؟",
+    step1t: "اختر المبلغ",
+    step1b: "اختر إحدى الباقات أو مبلغاً مخصصاً. تصدر الفاتورة باسم حسابك.",
+    step2t: "انتقل إلى بوابة الدفع البنكية",
+    step2b: "يظهر المبلغ بالتومان حسب سعر اليوم. تدخل بيانات البطاقة هناك؛ لا تطلع هذه اللوحة على بيانات بطاقتك.",
+    step3t: "العودة والتأكيد",
+    step3b: "تعود إلى الحساب والاستخدام. تتحقق اللوحة من استلام المبلغ لدى بوابة الدفع ثم تضيف الرصيد.",
+    step4t: "الاستخدام",
+    troubleTitle: "مشكلة في الدفع؟",
+    fullGuide: "الدليل الكامل",
+    faq1q: "خُصم المبلغ من حسابي ولم يُضف الرصيد",
+    faq1a: "افتح الحساب والاستخدام أو المدفوعات واضغط التحقق من الحالة. عند فتح هذه الصفحات يتم الاستعلام عن الفواتير المعلقة من بوابة الدفع وإضافة الرصيد مرة واحدة عند التأكيد. إذا لم يتم التأكيد خلال 72 ساعة، يعيد البنك المبلغ تلقائياً.",
+    faq2q: "ظهرت لي صفحة خطأ بعد الدفع",
+    faq2a: "لا تعتمد اللوحة على عنوان العودة بل تتحقق من بوابة الدفع مباشرة. سجّل الدخول وافتح المدفوعات. إذا ظلت الحالة معلقة، أرسل معرف الفاتورة للدعم.",
+    faq3q: "خطأ: لم تُرجع بوابة الدفع رابط المتابعة",
+    faq4q: "لماذا المبالغ بالدولار؟",
+    faq4a: "تسعّر البوابة النماذج بالدولار وتحتفظ بالرصيد بالوحدة نفسها. تعرض بوابة الدفع المقابل بالتومان عند الدفع.",
+    faq5q: "يعيد مفتاحي خطأ 402",
+    footer: "جميع المبالغ بالدولار الأمريكي (USD). لا يمكن سحب الرصيد نقداً أو نقله بين الحسابات. لا تضيف NabuGate أي رسوم؛ وتظهر رسوم بوابة الدفع، إن وجدت، على صفحة البنك.",
+    step4b: () => <>يُخصم سعر النموذج الفعلي من رصيدك لكل طلب. تعرض ترويسة <code dir="ltr">X-Nabu-Balance-USD</code> الرصيد المتبقي في كل استجابة.</>,
+    faq3a: () => <>تعذر إنشاء الفاتورة؛ قد تكون بوابة الدفع غير متاحة مؤقتاً. حاول مجدداً لاحقاً. إذا استمر الخطأ، يجب على المسؤول التحقق من رسالة <code dir="ltr">payment bridge refused</code> في السجلات.</>,
+    faq5a: () => <>يعني ذلك نفاد رصيدك. اشحن بأي مبلغ ليعمل المفتاح مجدداً دون إنشاء مفتاح جديد. عند انخفاض الرصيد عن دولار واحد، تحمل الاستجابة ترويسة <code dir="ltr">X-Nabu-Balance-Warning: low</code>.</>,
+  },
 };
 
 const QUICK = [5, 10, 25, 50, 100];
@@ -187,6 +264,7 @@ const shortfallOf = (price, balance) => Math.max(MIN_USD, Math.ceil((Number(pric
 
 export default function Plans() {
   const t = useT(T);
+  const { lang } = useI18n();
   const [selected, setSelected] = useState(null);
   const [custom, setCustom] = useState(25);
   const [gateway, setGateway] = useState('');
@@ -221,12 +299,12 @@ export default function Plans() {
       // Fresh per click: a double click is one charge, and the confirmed retry
       // after a 409 is a new decision, not a replay of the refused one.
       const r = await api.subscribe(pl.id, { confirmSwitch, idempotencyKey: newIdempotencyKey() });
-      setSubNotice(t('subActivated', { date: fmtDate(r.subscription.expires_at) }));
+      setSubNotice({ key: 'subActivated', expires: r.subscription.expires_at });
       await loadSubs();
     } catch (e) {
       if (e.code === 'plan_switch_needs_confirm') {
         const d = e.details || {};
-        setConfirm({ pl, current: d.current_name || d.current_plan || '', days: d.days_left });
+        setConfirm({ pl, current: { plan_id: d.current_plan, name: d.current_name }, days: d.days_left });
       } else {
         e.planId = pl.id;
         setSubError(e);
@@ -241,7 +319,7 @@ export default function Plans() {
     setSubError(null);
     try {
       await api.cancelSubscription();
-      setSubNotice(t('subEnded'));
+      setSubNotice({ key: 'subEnded' });
       await loadSubs();
     } catch (e) {
       setSubError(e);
@@ -349,14 +427,14 @@ export default function Plans() {
               ) : null
             }
           />
-          {subNotice && <div className="banner-ok" style={{ marginBottom: 10 }}><Icon name="check" size={18} /><div>{subNotice}</div></div>}
+          {subNotice && <div className="banner-ok" style={{ marginBottom: 10 }}><Icon name="check" size={18} /><div>{t(subNotice.key, { date: fmtDate(subNotice.expires) })}</div></div>}
 
           {subs.subscription && (
             <div className={subs.active ? 'callout ok' : 'callout warn'} style={{ marginBottom: 12 }}>
               <span className="ci"><Icon name={subs.active ? 'check' : 'pause'} size={18} /></span>
               <div className="sub-live">
                 <div>
-                  <strong>{subs.subscription.name || subs.subscription.plan_id}</strong>{' '}
+                  <strong>{planText(subs.subscription, 'name', lang, subs.plans)}</strong>{' '}
                   {subs.active ? t('activeUntil') : t('expiredOn')}{' '}
                   <span>{fmtDate(subs.subscription.expires_at)}</span>
                 </div>
@@ -376,11 +454,11 @@ export default function Plans() {
               return (
                 <div key={pl.id} className={'plan sub-card' + (pl.popular ? ' featured' : '')}>
                   {pl.popular && <div className="ribbon">{t('recommended')}</div>}
-                  <h3>{pl.name}</h3>
-                  <div className="price" dir="ltr">{usd(pl.price_usd)}<small>{t('perDays', { n: fmtInt(pl.days) })}</small></div>
+                  <h3>{planText(pl, 'name', lang)}</h3>
+                  <div className="price" dir="ltr">{usd(pl.price_usd)}<small dir="auto">{t('perDays', { n: fmtInt(pl.days) })}</small></div>
                   <TomanOf usd={pl.price_usd} rate={rate} />
-                  {pl.description && (
-                    <p className="muted" style={{ fontSize: 13, lineHeight: 1.7, margin: 0 }}>{pl.description}</p>
+                  {planText(pl, 'description', lang) && (
+                    <p className="muted" style={{ fontSize: 13, lineHeight: 1.7, margin: 0 }}>{planText(pl, 'description', lang)}</p>
                   )}
                   <ul className="sub-terms">
                     <li>
@@ -487,7 +565,7 @@ export default function Plans() {
           <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="switch-title">
             <h3 id="switch-title"><Icon name="alert" size={17} /> {t('confirmTitle')}</h3>
             <p style={{ lineHeight: 1.9, margin: 0 }}>
-              {t('confirmBody', { name: confirm.current, days: fmtInt(confirm.days), next: confirm.pl.name })}
+              {t('confirmBody', { name: planText(confirm.current, 'name', lang, subs?.plans), days: fmtInt(confirm.days), next: planText(confirm.pl, 'name', lang) })}
             </p>
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setConfirm(null)}>{t('cancel')}</button>

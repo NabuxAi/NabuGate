@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Layout from '../components/Layout.jsx';
 import VendorIcon from '../components/VendorIcon.jsx';
 import * as api from '../api.js';
-import { fmtDate, fmtInt, useI18n, useT } from '../i18n/index.jsx';
+import { fmtDate, fmtInt, useI18n, useT, getLang } from '../i18n/index.jsx';
+import { planText } from '../i18n/planText.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 
 /*
@@ -160,8 +161,8 @@ export default function Providers() {
   // The catalogue carries an English label and blurb next to the Persian ones;
   // either may be absent (a provider nobody catalogued has neither), and then
   // the Persian — or the bare name — is what there is.
-  const labelOf = (p) => (lang === 'en' && p.label_en) || p.label || p.name;
-  const blurbOf = (p) => (lang === 'en' && p.blurb_en) || p.blurb;
+  const labelOf = (p) => (lang !== 'fa' && lang !== 'ar' && p.label_en) || p.label || p.name;
+  const blurbOf = (p) => (lang !== 'fa' && lang !== 'ar' && p.blurb_en) || p.blurb;
   const [rows, setRows] = useState(null);
   const [canStore, setCanStore] = useState(true);
   const [error, setError] = useState(null);
@@ -253,7 +254,7 @@ export default function Providers() {
       {notice && <div className="card banner-ok">{notice}</div>}
       {sub && (
         <div className="card banner-ok">
-          {t('subActive', { name: sub.name || sub.plan_id, date: fmtDate(sub.expires_at) })}
+          {t('subActive', { name: planText(sub, 'name', getLang()), date: fmtDate(sub.expires_at) })}
         </div>
       )}
       {!canStore && (

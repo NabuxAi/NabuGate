@@ -118,8 +118,8 @@ export default function App() {
       en: 'NabuGate Docs — connect Cursor, Claude Code and SDKs',
       ar: 'توثيق نابوغيت — ربط Cursor وClaude Code وحزم SDK',
     };
-    if (view === 'landing') document.title = landingTitle[lang] || landingTitle.fa;
-    else if (view === 'docs' && isPublic) document.title = docsTitle[lang] || docsTitle.fa;
+    if (view === 'landing') document.title = landingTitle[lang] || landingTitle.en;
+    else if (view === 'docs' && isPublic) document.title = docsTitle[lang] || docsTitle.en;
     else document.title = `${tNav(view)} · ${brand}`;
   }, [view, lang, tNav, isPublic]);
 

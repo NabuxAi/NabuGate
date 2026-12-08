@@ -3473,6 +3473,14 @@ plans:
   - id: gateway
     name: "کلیدهای گیت‌وی"
     description: "دسترسی به کلیدهای خود سرور، با هزینهٔ مصرف جدا از اشتراک."
+    name_i18n:
+      fa: "کلیدهای گیت‌وی"
+      en: "Gateway keys"
+      ar: "مفاتيح البوابة"
+    description_i18n:
+      fa: "دسترسی به کلیدهای خود سرور، با هزینهٔ مصرف جدا از اشتراک."
+      en: "Access to the server’s own keys, with usage billed separately from the subscription."
+      ar: "الوصول إلى مفاتيح الخادم، مع احتساب تكلفة الاستخدام بشكل منفصل عن الاشتراك."
     price_usd: 9
     days: 30
     providers: ["*"]
