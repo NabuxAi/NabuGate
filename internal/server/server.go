@@ -233,6 +233,7 @@ func (s *Server) WithPhotos(c *photos.Client) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("POST /v1/integrations/nabumotion/key", s.motionProjectKey)
 	mux.HandleFunc("GET /v1/models", s.auth(s.handleModels))
 	mux.HandleFunc("GET /v1/agents", s.auth(s.handleAgents))
 	mux.HandleFunc("GET /v1/skills", s.auth(s.handleSkills))
