@@ -15,7 +15,7 @@ import { createContext, useCallback, useContext, useMemo, useState, useEffect, u
  */
 
 import { LANGS, BUILTIN, supportedLanguage } from './languages.js';
-import { activateTranslation, sourceTranslation, subscribeTranslation, translationRevision, translationStatus } from './autoTranslate.js';
+import { activateTranslation, sourceTranslation, lookupOverride, subscribeTranslation, translationRevision, translationStatus } from './autoTranslate.js';
 export { LANGS } from './languages.js';
 export const DEFAULT_LANG = 'fa';
 const STORAGE_KEY = 'nabugate_lang';
@@ -159,12 +159,14 @@ function interpolate(str, vars) {
  * sentences that carry a link or a <code> in the middle.
  */
 export function translate(dict, lang, key, vars) {
-  let v = dict?.[lang]?.[key];
+  const english = dict?.en?.[key];
+  const override = typeof english === 'string' ? lookupOverride(english,lang) : undefined;
+  let v = override ?? dict?.[lang]?.[key];
   if (v === undefined && lang !== 'fa') {
     v = dict?.en?.[key];
     if (typeof v === 'string') v = sourceTranslation(v, lang);
   }
-  if (v === undefined && (lang === 'fa' || isIranHost())) v = dict?.fa?.[key];
+  if (v === undefined) v = dict?.fa?.[key];
   if (v === undefined && lang === 'fa') v = dict?.en?.[key];
   if (v === undefined) {
     if (import.meta.env?.DEV) console.warn(`[i18n] missing key "${key}"`);
@@ -228,4 +230,10 @@ export function useI18n() {
 export function useT(dict) {
   const { lang, revision } = useContext(I18nContext);
   return useCallback((key, vars) => translate(dict, lang, key, vars), [dict, lang, revision]);
+}
+
+// Only call this with authored static English strings, never account data.
+export function useSourceT() {
+  const { lang, revision } = useContext(I18nContext);
+  return useCallback(source => sourceTranslation(source,lang), [lang,revision]);
 }

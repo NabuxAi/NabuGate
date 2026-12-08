@@ -266,7 +266,8 @@ type state struct {
 
 // Store is the persisted gateway state.
 type Store struct {
-	path string
+	path     string
+	localeMu sync.Mutex
 
 	// secret seals stored provider credentials. Empty means this deployment
 	// declines to store them at all; see secrets.go for why that is a refusal

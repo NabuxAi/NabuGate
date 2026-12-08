@@ -298,6 +298,7 @@ func (s *Server) Handler() http.Handler {
 
 	s.mountConsole(mux, site)
 	s.mountConsoleAPI(mux)
+	s.mountLocalization(mux)
 	s.mountConversationAPI(mux)
 
 	// CORS wraps everything, including the MCP endpoint: a preflight carries no

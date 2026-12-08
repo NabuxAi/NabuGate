@@ -55,7 +55,7 @@ export function IntroDialog({ open, onClose }) {
   const { lang } = useI18n();
   const titleId = useId();
   const closeRef = useRef(null);
-  const media = MEDIA[lang] || MEDIA.fa;
+  const media = MEDIA[lang] || MEDIA.en;
   const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {

@@ -62,10 +62,8 @@ export function LangSwitch({ className = '', size }) {
 
 export function ThemeToggle({ className = '' }) {
   const { theme, toggleTheme } = useTheme();
-  const { lang } = useI18n();
-  const label = theme === 'dark'
-    ? ({ fa: 'حالت روز', en: 'Light mode', ar: 'الوضع الفاتح' }[lang] || 'Light mode')
-    : ({ fa: 'حالت شب', en: 'Dark mode', ar: 'الوضع الداكن' }[lang] || 'Dark mode');
+  const t = useT({fa:{light:'حالت روز',dark:'حالت شب'},en:{light:'Light mode',dark:'Dark mode'},ar:{light:'الوضع الفاتح',dark:'الوضع الداكن'}});
+  const label=t(theme==='dark'?'light':'dark');
   return (
     <button type="button" className={'icon-btn ' + className} onClick={toggleTheme} aria-label={label} title={label}>
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />

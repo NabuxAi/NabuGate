@@ -3,6 +3,9 @@
 const files = import.meta.glob('./catalogs/*.json', { import: 'default' });
 const loaders = Object.fromEntries(Object.entries(files).map(([file, load]) => [file.split('/').pop().slice(0,-5), load]));
 const packs = Object.create(null);
+const overrides = new Map();
+const overrideLoads = new Map();
+const overrideVersions = new Map();
 const packLoads = new Map();
 const sessions = new Map();
 const cache = new Map();
@@ -21,10 +24,36 @@ export const subscribeTranslation = fn => { listeners.add(fn); return () => list
 export const translationRevision = () => revision;
 export const translationStatus = () => status;
 export const hasPack = lang => Object.hasOwn(loaders, lang);
-function loadPack(lang) {
-  if (!hasPack(lang) || packs[lang] || packLoads.has(lang)) return;
-  const promise = loaders[lang]().then(data => { packs[lang] = data; publish(); }).catch(() => {}).finally(() => packLoads.delete(lang));
-  packLoads.set(lang, promise);
+export async function readTranslationPack(lang) {
+  if (packs[lang]) return packs[lang];
+  if (!hasPack(lang)) return {};
+  if (!packLoads.has(lang)) {
+    const promise = loaders[lang]().then(data => { packs[lang] = data; publish(); return data; }).catch(() => ({})).finally(() => packLoads.delete(lang));
+    packLoads.set(lang, promise);
+  }
+  return packLoads.get(lang);
+}
+function loadPack(lang) { void readTranslationPack(lang); }
+export function replaceLocaleOverrides(lang, values) {
+  const safe = Object.create(null);
+  if (values && typeof values === 'object' && !Array.isArray(values)) {
+    for (const [source,value] of Object.entries(values)) if (valid(source,value)) safe[source] = value;
+  }
+  overrideVersions.set(lang,(overrideVersions.get(lang)||0)+1);
+  overrides.set(lang,safe);
+  publish();
+}
+export function lookupOverride(source, lang) {
+  return overrides.get(lang)?.[source];
+}
+async function loadOverrides(lang) {
+  if (overrideLoads.has(lang)) return overrideLoads.get(lang);
+  const version=overrideVersions.get(lang)||0;
+  const request = fetch('/api/public/localization/'+encodeURIComponent(lang), { credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(5000) })
+    .then(r=>r.ok?r.json():null).then(d=>{if(d?.translations&&(overrideVersions.get(lang)||0)===version)replaceLocaleOverrides(lang,d.translations);}).catch(()=>{})
+    .finally(()=>overrideLoads.delete(lang));
+  overrideLoads.set(lang,request);
+  return request;
 }
 export const packCount = lang => Object.keys(packs[lang] || {}).length;
 
@@ -34,6 +63,8 @@ function valid(source, translated) {
 
 export function sourceTranslation(source, lang) {
   if (typeof source !== 'string' || !source || !/[A-Za-z]/.test(source) || /^\/(?:[^\s{}]+\/)*[^\s{}]+\.(?:jpg|png|webp|svg|mp4|webm|json|js|css|woff2?)$/i.test(source)) return source;
+  const override = lookupOverride(source,lang);
+  if (override !== undefined) return override;
   if (['fa','en'].includes(lang)) return source;
   const packaged = packs[lang]?.[source];
   if (valid(source, packaged)) return packaged;
@@ -81,6 +112,7 @@ export async function activateTranslation(lang, interactive = false) {
   const epoch = ++generation;
   active = lang;
   loadPack(lang);
+  void loadOverrides(lang);
   engine = null;
   pending = new Set();
   status = ['fa','en'].includes(lang) ? 'builtin' : 'checking';

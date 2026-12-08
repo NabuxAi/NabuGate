@@ -31,10 +31,12 @@ import Templates from './views/Templates.jsx';
  * visitors cannot open. The views stay together in one chunk on purpose:
  * moving between them should be instant, not a network round trip per click.
  */
+const Localization = lazy(() => import('./views/Localization.jsx'));
 const Docs = lazy(() => import('./views/Docs.jsx'));
 
 const VIEWS = {
   docs: () => <Docs embedded />,
+  localization: () => <Localization />,
 
   dashboard: () => <Dashboard />,
   providers: () => <Providers />,

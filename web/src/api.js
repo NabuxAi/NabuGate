@@ -297,3 +297,9 @@ export const qwenMonitor = (signal) => req("/qwen/monitor", { signal, cache: "no
 export const qwenRequests = (signal) => req("/qwen/requests", { signal, cache: "no-store" });
 
 export const qwenRequestDetail = (id, signal) => req("/qwen/requests/" + encodeURIComponent(id), { signal, cache: "no-store" });
+
+// The server applies requireAdmin to these routes. Public visitors can only read
+// the published static overrides for their selected language.
+export const localizationCatalog = () => req('/admin/localization/catalog');
+export const localizationOverrides = lang => req('/admin/localization/'+encodeURIComponent(lang));
+export const saveLocalization = (lang,updates) => req('/admin/localization/'+encodeURIComponent(lang), {method:'PUT',body:JSON.stringify({updates})});

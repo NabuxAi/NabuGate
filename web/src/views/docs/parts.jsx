@@ -76,7 +76,7 @@ const GUIDE_LANGS = ['fa', 'en', 'ar'];
 export function GuideVideo({ name }) {
   const { lang } = useI18n();
   const t = useT(GUIDE_T);
-  const l = GUIDE_LANGS.includes(lang) ? lang : 'fa';
+  const l = GUIDE_LANGS.includes(lang) ? lang : 'en';
   const base = `/guide/${name}-${l}`;
   return (
     <figure className="docs-video">

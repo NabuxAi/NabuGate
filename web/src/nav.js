@@ -50,6 +50,7 @@ export const navGroups = [
       { id: 'agents', icon: 'bot' },
       { id: 'keys', icon: 'lock' },
       { id: 'opsless', icon: 'zap' },
+      { id: 'localization', icon: 'globe' },
     ],
   },
 ];
@@ -81,6 +82,7 @@ export const NAV_T = {
     agents: 'عامل‌ها',
     keys: 'کلیدهای سیستم',
     opsless: 'اپس‌لس (Zero-UI)',
+    localization: 'مدیریت ترجمه‌ها',
   },
   en: {
     'group.overview': 'Overview',
@@ -108,5 +110,6 @@ export const NAV_T = {
     agents: 'Agents',
     keys: 'System keys',
     opsless: 'Opsless (Zero-UI)',
+    localization: 'Localization',
   },
 };

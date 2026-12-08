@@ -1,10 +1,10 @@
-import DocsFa from './content.fa.jsx';
+import DocsEn from './content.en.jsx';
 import CodeBlock from '../../components/CodeBlock.jsx';
 import { H1, H2, Lead } from './parts.jsx';
 
 /*
- * Arabic readers otherwise see the Persian docs. Live voice and the vision
- * alias are written here; every other section stays the Persian page.
+ * Arabic readers use the translated English source for other sections. Live voice and the vision
+ * alias are written here; other sections use the shared localizable English source.
  */
 export default function DocsAr(props) {
   if (props.active === 'live-voice') {
@@ -28,5 +28,5 @@ export default function DocsAr(props) {
       </section>
     );
   }
-  return <DocsFa {...props} />;
+  return <DocsEn {...props} />;
 }

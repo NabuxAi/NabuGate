@@ -84,7 +84,7 @@ function fromHash() {
 
 export default function Docs({ embedded = false, signedIn = false }) {
   const t = useT(T);
-  const { lang } = useI18n();
+  const { lang, revision } = useI18n();
   // Inside the console the docs are a reference, not a visit to measure.
   useEngagement(embedded ? null : 'docs', lang);
   const [active, setActive] = useState(fromHash);
@@ -127,7 +127,7 @@ export default function Docs({ embedded = false, signedIn = false }) {
     );
     hs.forEach((h) => io.observe(h));
     return () => io.disconnect();
-  }, [active, lang, rendered]);
+  }, [active, lang, rendered, revision]);
 
   const title = (item) => item[lang] || sourceTranslation(item.en, lang) || item[DEFAULT_LANG];
   const q = query.trim().toLowerCase();
@@ -157,7 +157,7 @@ export default function Docs({ embedded = false, signedIn = false }) {
         {groups.length === 0 && <p className="docs-empty">{t('noResults')}</p>}
         {groups.map((g) => (
           <div key={g.title.en} className="docs-nav-group">
-            <h3><Icon name={g.icon} size={14} />{g.title[lang] || g.title[DEFAULT_LANG]}</h3>
+            <h3><Icon name={g.icon} size={14} />{g.title[lang] || sourceTranslation(g.title.en, lang) || g.title[DEFAULT_LANG]}</h3>
             <ul>
               {g.items.map((item) => (
                 <li key={item.id}>
@@ -183,7 +183,7 @@ export default function Docs({ embedded = false, signedIn = false }) {
   const menuBtn = (
     <button type="button" className="docs-menu-btn" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
       <Icon name="menu" size={16} />
-      <span>{activeGroup.title[lang] || activeGroup.title[DEFAULT_LANG]}</span>
+      <span>{activeGroup.title[lang] || sourceTranslation(activeGroup.title.en, lang) || activeGroup.title[DEFAULT_LANG]}</span>
       <Icon name="chevron" size={14} className="flip-rtl" />
       <strong>{title(activeItem)}</strong>
       <Icon name="chevronDown" size={16} style={{ marginInlineStart: 'auto' }} />
@@ -193,7 +193,7 @@ export default function Docs({ embedded = false, signedIn = false }) {
   const article = (
     <div className="docs-main">
       <div className="docs-crumbs">
-        <span>{activeGroup.title[lang] || activeGroup.title[DEFAULT_LANG]}</span>
+        <span>{activeGroup.title[lang] || sourceTranslation(activeGroup.title.en, lang) || activeGroup.title[DEFAULT_LANG]}</span>
         <Icon name="chevron" size={13} className="flip-rtl" />
         <span>{title(activeItem)}</span>
       </div>

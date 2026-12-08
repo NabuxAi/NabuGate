@@ -11,12 +11,19 @@ import { LANGS, BUILTIN } from '../src/i18n/languages.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalogDir = path.join(root, 'src/i18n/catalogs');
 const strings = new Set();
+const native = {fa: {}, ar: {}};
+const scopes = new Map();
+let currentFile = "";
 const args = process.argv.slice(2);
 const scope = args.find(a => a.startsWith('--scope='))?.slice(8);
 const eligible = s => /[A-Za-z]/.test(s) && s.trim() && !/^\/(?:[^\s{}]+\/)*[^\s{}]+\.(?:jpg|png|webp|svg|mp4|webm|json|js|css|woff2?)$/i.test(s);
 const vars = s => (s.match(/\{\w+\}/g) || []).sort().join('|');
 const add = s => {
-  if (typeof s === 'string' && eligible(s)) strings.add(s);
+  if (typeof s === 'string' && eligible(s)) {
+    strings.add(s);
+    if (!scopes.has(s)) scopes.set(s, new Set());
+    scopes.get(s).add(currentFile);
+  }
 };
 function collect(value) {
   if (!value) return;
@@ -30,8 +37,28 @@ function visit(node) {
   if (Array.isArray(node)) { node.forEach(visit); return; }
   if (node.type === 'ObjectExpression') {
     const prop = name => node.properties.find(p => (p.key?.name || p.key?.value) === name);
-    if (prop('en') && (prop('fa') || prop('ar'))) collect(prop('en').value);
+    if (prop('en') && (prop('fa') || prop('ar'))) {
+      collect(prop('en').value);
+      const read = n => n?.type === 'StringLiteral' ? n.value : n?.type === 'TemplateLiteral' && !n.expressions.length ? n.quasis[0]?.value.cooked : undefined;
+      function match(en, local, lang) {
+        const a=read(en), b=read(local);
+        if (typeof a==='string' && eligible(a) && typeof b==='string' && b.trim() && vars(a)===vars(b)) {
+          native[lang][a] ??= b; return;
+        }
+        if (en?.type==='ObjectExpression' && local?.type==='ObjectExpression') {
+          const key=p=>p.key?.name || p.key?.value;
+          for (const p of en.properties) {
+            const other=local.properties.find(q=>key(q)===key(p));
+            if (other) match(p.value,other.value,lang);
+          }
+        }
+        if(en?.type==='ArrayExpression' && local?.type==='ArrayExpression')
+          en.elements.forEach((v,i)=>match(v,local.elements[i],lang));
+      }
+      for (const lang of ['fa','ar']) match(prop('en').value,prop(lang)?.value,lang);
+    }
   }
+  if (node.type === 'CallExpression' && node.callee?.name === 'lt' && node.arguments[0]?.type === 'StringLiteral') add(node.arguments[0].value);
   for (const [k,v] of Object.entries(node)) {
     if (!['loc','start','end','leadingComments','trailingComments','innerComments','extra'].includes(k) && typeof v === 'object') visit(v);
   }
@@ -40,11 +67,11 @@ function walk(dir) {
   for (const item of fs.readdirSync(dir,{withFileTypes:true})) {
     const file = path.join(dir,item.name);
     if (item.isDirectory()) walk(file);
-    else if (/\.(jsx|js)$/.test(item.name)) visit(parse(fs.readFileSync(file,'utf8'), {sourceType:'module',plugins:['jsx']}));
+    else if (/\.(jsx|js)$/.test(item.name)) { currentFile=path.relative(path.join(root,'src'),file); visit(parse(fs.readFileSync(file,'utf8'), {sourceType:'module',plugins:['jsx']})); }
   }
 }
 if (scope === 'plans') {
-  for (const rel of ['views/Plans.jsx','components/PaymentNotices.jsx','i18n/planText.js','nav.js']) visit(parse(fs.readFileSync(path.join(root,'src',rel),'utf8'),{sourceType:'module',plugins:['jsx']}));
+  for (const rel of ['views/Plans.jsx','components/PaymentNotices.jsx','i18n/planText.js','nav.js']) { currentFile=rel; visit(parse(fs.readFileSync(path.join(root,'src',rel),'utf8'),{sourceType:'module',plugins:['jsx']})); }
 } else walk(path.join(root,'src'));
 const source = [...strings].sort();
 const readPack = code => {
@@ -52,6 +79,15 @@ const readPack = code => {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : {};
 };
 const good = (a,b) => typeof b === 'string' && !!b.trim() && vars(a) === vars(b);
+if (args.includes('--manifest')) {
+  const sources=source.map(text=>({text,files:[...(scopes.get(text)||[])].sort()}));
+  const coverage=Object.fromEntries(Object.keys(LANGS).map(lang=>{const pack=readPack(lang);return [lang,source.filter(text=>lang==='en'||good(text,native[lang]?.[text])||good(text,pack[text])).length];}));
+  const file=path.join(root,'public/i18n/catalog.json');
+  fs.mkdirSync(path.dirname(file),{recursive:true});
+  fs.writeFileSync(file,JSON.stringify({languages:Object.keys(LANGS),sources,native,coverage})+'\n');
+  console.log('Catalog manifest:',source.length,'strings,',Object.keys(LANGS).length,'languages');
+  process.exit(0);
+}
 if (args.includes('--extract')) {
   console.log(JSON.stringify(source,null,2));
   process.exit(0);

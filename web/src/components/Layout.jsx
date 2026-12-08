@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import Icon from './Icon.jsx';
-import { useI18n } from '../i18n/index.jsx';
+import { useT } from '../i18n/index.jsx';
+
+const T = { fa: { menu: 'منو' }, en: { menu: 'Menu' }, ar: { menu: 'القائمة' } };
 
 export default function Layout({ title, subtitle, actions, children }) {
   const main = useRef(null);
-  const { lang } = useI18n();
+  const t = useT(T);
   const openNav = () => document.querySelector('.app')?.classList.add('nav-open');
 
   // The topbar is a floating material; its edge only appears once content has
@@ -23,7 +25,7 @@ export default function Layout({ title, subtitle, actions, children }) {
     <div className="main" ref={main}>
       <header className="topbar">
         <div className="topbar-title">
-          <button type="button" className="menu-btn" onClick={openNav} aria-label={lang === 'fa' ? 'منو' : 'Menu'}>
+          <button type="button" className="menu-btn" onClick={openNav} aria-label={t('menu')}>
             <Icon name="menu" size={19} />
           </button>
           <div style={{ minWidth: 0 }}>

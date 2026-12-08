@@ -1,4 +1,4 @@
-import { sourceTranslation } from './autoTranslate.js';
+import { sourceTranslation, lookupOverride } from './autoTranslate.js';
 // The built-in gateway plan also exists in older server configs without translations.
 const builtin = {
   gateway: {
@@ -15,6 +15,9 @@ export function planText(plan, field, lang, offers = []) {
   const id = plan.id || plan.plan_id;
   const offer = offers.find(p => p.id === id);
   const translations = offer?.[field + '_i18n'] || plan[field + '_i18n'];
+  const english = translations?.en || (id==='gateway' ? builtin.gateway.en[field] : undefined);
+  const override = english ? lookupOverride(english,lang) : undefined;
+  if (override !== undefined) return override;
   if (translations?.[lang]) return translations[lang];
   const raw = offer?.[field] || plan[field];
   const defaults = builtin[id];
