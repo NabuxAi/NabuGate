@@ -43,6 +43,10 @@ cases=[
 ('fr','ltr','Clés de la passerelle','?lang=fr'),
 ('ur','rtl','گیٹ وے کیز','?lang=ur'),
 ('ja','ltr','ゲートウェイキー','?lang=ja'),
+('nl','ltr','Gatewaysleutels','?lang=nl'),
+('pl','ltr','Klucze bramki','?lang=pl'),
+('th','ltr','คีย์เกตเวย์','?lang=th'),
+('el','ltr','Κλειδιά πύλης','?lang=el'),
 ('aa','ltr','Translation unavailable','?lang=aa'),
 ('ur','rtl','گیٹ وے کیز','?lang=fr&switch=ur'),
 ]

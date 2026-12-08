@@ -11,9 +11,12 @@ import { LANGS, BUILTIN } from '../src/i18n/languages.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalogDir = path.join(root, 'src/i18n/catalogs');
 const strings = new Set();
+const args = process.argv.slice(2);
+const scope = args.find(a => a.startsWith('--scope='))?.slice(8);
+const eligible = s => /[A-Za-z]/.test(s) && s.trim() && !/^\/(?:[^\s{}]+\/)*[^\s{}]+\.(?:jpg|png|webp|svg|mp4|webm|json|js|css|woff2?)$/i.test(s);
 const vars = s => (s.match(/\{\w+\}/g) || []).sort().join('|');
 const add = s => {
-  if (typeof s === 'string' && /[A-Za-z]/.test(s) && s.trim()) strings.add(s);
+  if (typeof s === 'string' && eligible(s)) strings.add(s);
 };
 function collect(value) {
   if (!value) return;
@@ -40,9 +43,10 @@ function walk(dir) {
     else if (/\.(jsx|js)$/.test(item.name)) visit(parse(fs.readFileSync(file,'utf8'), {sourceType:'module',plugins:['jsx']}));
   }
 }
-walk(path.join(root,'src'));
+if (scope === 'plans') {
+  for (const rel of ['views/Plans.jsx','components/PaymentNotices.jsx','i18n/planText.js','nav.js']) visit(parse(fs.readFileSync(path.join(root,'src',rel),'utf8'),{sourceType:'module',plugins:['jsx']}));
+} else walk(path.join(root,'src'));
 const source = [...strings].sort();
-const args = process.argv.slice(2);
 const readPack = code => {
   const file = path.join(catalogDir,code+'.json');
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : {};

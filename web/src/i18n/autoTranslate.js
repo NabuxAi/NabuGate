@@ -33,7 +33,7 @@ function valid(source, translated) {
 }
 
 export function sourceTranslation(source, lang) {
-  if (typeof source !== 'string' || !source || !/[A-Za-z]/.test(source)) return source;
+  if (typeof source !== 'string' || !source || !/[A-Za-z]/.test(source) || /^\/(?:[^\s{}]+\/)*[^\s{}]+\.(?:jpg|png|webp|svg|mp4|webm|json|js|css|woff2?)$/i.test(source)) return source;
   if (['fa','en'].includes(lang)) return source;
   const packaged = packs[lang]?.[source];
   if (valid(source, packaged)) return packaged;
