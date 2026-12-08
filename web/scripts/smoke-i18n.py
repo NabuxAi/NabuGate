@@ -47,6 +47,10 @@ cases=[
 ('fr','ltr','Clés de la passerelle','?lang=fr'),
 ('ur','rtl','گیٹ وے کیز','?lang=ur'),
 ('ja','ltr','ゲートウェイキー','?lang=ja'),
+('ru','ltr','Ключи шлюза','?lang=ru'),
+('zh','ltr','网关密钥','?lang=zh'),
+('hi','ltr','गेटवे कुंजियाँ','?lang=hi'),
+('ko','ltr','게이트웨이 키','?lang=ko'),
 ('pt','ltr','Chaves do gateway','?lang=pt'),
 ('it','ltr','Chiavi del gateway','?lang=it'),
 ('nl','ltr','Gatewaysleutels','?lang=nl'),
@@ -64,6 +68,14 @@ def run(case):
         html=proc.stdout
         assert f'lang="{lang}"' in html and f'dir="{direction}"' in html and expected in html and ('9.00' in html or '۹.۰۰' in html), (case,proc.returncode,html[-800:])
         assert 'fixture@example.invalid' in html, 'fake session did not load'
+        if lang == 'ur':
+            for phrase in ['میرے اکاؤنٹ سے رقم کٹ گئی لیکن بیلنس نہیں بڑھا','رقوم ڈالر میں کیوں ہیں؟','میری کلید 402 کی خرابی واپس کرتی ہے','تمام سسٹمز معمول کے مطابق کام کر رہے ہیں','جزوی ترجمہ — باقی متن انگریزی میں']:
+                assert phrase in html, ('Urdu visible text missing',phrase)
+            for phrase in ['Money left my account but my balance','Why are amounts in dollars?','My key returns a 402 error','Each request deducts the model']:
+                assert phrase not in html, ('Unexpected English fallback',phrase)
+            assert 'X-Nabu-Balance-USD' in html and 'X-Nabu-Balance-Warning: low' in html, 'Technical headers must not change'
+            assert '[object Object]' not in html and '{balanceHeader}' not in html, 'Rich interpolation failed'
+
         return f'{query}: {lang}/{direction} PASS'
 def admin_case():
     with tempfile.TemporaryDirectory(prefix='nabugate-admin-i18n-') as profile:

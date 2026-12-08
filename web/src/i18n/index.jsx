@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, useEffect, useSyncExternalStore } from 'react';
+import { Fragment, createContext, useCallback, useContext, useMemo, useState, useEffect, useSyncExternalStore } from 'react';
 
 /*
  * Languages for the landing page, the docs and the console.
@@ -150,7 +150,13 @@ export function fmtDate(d, kind = 'date') {
 
 function interpolate(str, vars) {
   if (!vars) return str;
-  return str.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null ? vars[k] : m));
+  const pattern = /\{(\w+)\}/g;
+  const rich = [...str.matchAll(pattern)].some(([,key]) => vars[key] !== null && typeof vars[key] === 'object');
+  if (!rich) return str.replace(pattern, (m, k) => (vars[k] !== undefined && vars[k] !== null ? vars[k] : m));
+  return str.split(/(\{\w+\})/).map((part,i) => {
+    const match = /^\{(\w+)\}$/.exec(part);
+    return <Fragment key={i}>{match && vars[match[1]] != null ? vars[match[1]] : part}</Fragment>;
+  });
 }
 
 /*

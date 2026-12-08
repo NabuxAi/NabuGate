@@ -30,15 +30,15 @@ const T = {
     credited: 'پرداخت تأیید شد و موجودی اضافه شد.',
     creditedBalance: 'پرداخت تأیید شد و موجودی اضافه شد. موجودی فعلی: {balance}',
     subscribed: 'اشتراکِ «{name}» فعال شد و تا {date} اعتبار دارد.',
-    stillPending: (v) => <><strong>{v.n} پرداخت هنوز منتظرِ تأییدِ درگاه است.</strong> این چند دقیقه طبیعی است؛ هر بار که این صفحه باز شود دوباره از درگاه پرسیده می‌شود و به‌محض تأیید، موجودی یک‌بار اضافه می‌شود.</>,
-    failed: (v) => <><strong>{v.n} پرداخت ناموفق بود یا لغو شد</strong> و چیزی به موجودی اضافه نشد. اگر مبلغ از کارتتان کم شده، بانک ظرف ۷۲ ساعت آن را برمی‌گرداند.</>,
-    underpaid: (v) => <><strong>مبلغِ پرداخت‌شده کمتر از مبلغِ فاکتور بود</strong> و برای همین خودکار به موجودی اضافه نشد. شناسهٔ فاکتور {v.ids} را برای پشتیبانی بفرستید تا بررسی شود.</>,
+    stillPending: "{n} پرداخت هنوز منتظرِ تأییدِ درگاه است. این چند دقیقه طبیعی است؛ هر بار که این صفحه باز شود دوباره از درگاه پرسیده می‌شود و به‌محض تأیید، موجودی یک‌بار اضافه می‌شود.",
+    failed: "{n} پرداخت ناموفق بود یا لغو شد و چیزی به موجودی اضافه نشد. اگر مبلغ از کارتتان کم شده، بانک ظرف ۷۲ ساعت آن را برمی‌گرداند.",
+    underpaid: "مبلغِ پرداخت‌شده کمتر از مبلغِ فاکتور بود و برای همین خودکار به موجودی اضافه نشد. شناسهٔ فاکتور {ids} را برای پشتیبانی بفرستید تا بررسی شود.",
 
-    disabled: () => <><strong>درگاه پرداخت در این استقرار فعال نیست.</strong> دکمه‌های پرداخت کار نمی‌کنند تا مدیر متغیرهای <code dir="ltr">NABUPAY_URL</code> و <code dir="ltr">NABUPAY_SECRET</code> را تنظیم کند. برای شارژ دستی با پشتیبانی تماس بگیرید.</>,
+    disabled: "درگاه پرداخت در این استقرار فعال نیست. دکمه‌های پرداخت کار نمی‌کنند تا مدیر متغیرهای {urlEnv} و {secretEnv} را تنظیم کند. برای شارژ دستی با پشتیبانی تماس بگیرید.",
     gateway: 'درگاه پرداخت',
     chooseLater: 'در صفحهٔ پرداخت انتخاب می‌کنم',
     bankRate: 'بانک معادلِ تومانی این مبلغ را با نرخ روز کم می‌کند؛ همین مبلغِ دلاری به کیف‌پولتان اضافه می‌شود.',
-    tomanDue: (v) => <>مبلغ پرداختی: <strong>{v.toman}</strong> (نرخ امروز درگاه: هر دلار {v.rate}). همین {v.usd} به کیف‌پولتان اضافه می‌شود.</>,
+    tomanDue: "مبلغ پرداختی: {toman} (نرخ امروز درگاه: هر دلار {rate}). همین {usd} به کیف‌پولتان اضافه می‌شود.",
     tomanRate: 'مبلغ‌ها با نرخ امروز درگاه به تومان پرداخت می‌شوند: هر دلار {rate}.',
   },
   en: {
@@ -59,15 +59,15 @@ const T = {
     credited: 'Payment confirmed and your balance has been credited.',
     creditedBalance: 'Payment confirmed and your balance has been credited. Current balance: {balance}',
     subscribed: 'Plan “{name}” is active until {date}.',
-    stillPending: (v) => <><strong>{v.n} payment(s) still awaiting the gateway’s confirmation.</strong> A few minutes is normal; the gateway is asked again every time this page opens, and your balance is credited exactly once when it confirms.</>,
-    failed: (v) => <><strong>{v.n} payment(s) failed or were cancelled</strong>, so nothing was added to your balance. If money left your card, the bank returns it within 72 hours.</>,
-    underpaid: (v) => <><strong>Less was paid than the invoice asked for</strong>, so it was not credited automatically. Send invoice {v.ids} to support to have it reviewed.</>,
+    stillPending: "{n} payment(s) still awaiting the gateway’s confirmation. A few minutes is normal; the gateway is asked again every time this page opens, and your balance is credited exactly once when it confirms.",
+    failed: "{n} payment(s) failed or were cancelled, so nothing was added to your balance. If money left your card, the bank returns it within 72 hours.",
+    underpaid: "Less was paid than the invoice asked for, so it was not credited automatically. Send invoice {ids} to support to have it reviewed.",
 
-    disabled: () => <><strong>The payment gateway is not enabled on this deployment.</strong> Payment buttons won’t work until an admin sets <code dir="ltr">NABUPAY_URL</code> and <code dir="ltr">NABUPAY_SECRET</code>. Contact support for a manual top-up.</>,
+    disabled: "The payment gateway is not enabled on this deployment. Payment buttons won’t work until an admin sets {urlEnv} and {secretEnv}. Contact support for a manual top-up.",
     gateway: 'Payment gateway',
     chooseLater: 'Let me choose at the payment page',
     bankRate: 'The bank charges the toman equivalent at the day’s rate; this dollar amount is what lands in your wallet.',
-    tomanDue: (v) => <>You pay <strong>{v.toman}</strong> (today’s gateway rate: {v.rate} per dollar). {v.usd} lands in your wallet.</>,
+    tomanDue: "You pay {toman} (today’s gateway rate: {rate} per dollar). {usd} lands in your wallet.",
     tomanRate: 'Amounts are paid in toman at today’s gateway rate: {rate} per dollar.',
   },
   ar: {
@@ -91,11 +91,11 @@ const T = {
     chooseLater: "سأختار في صفحة الدفع",
     bankRate: "يخصم البنك المقابل بالتومان حسب سعر اليوم، ويضاف هذا المبلغ بالدولار إلى محفظتك.",
     tomanRate: "تُدفع المبالغ بالتومان حسب سعر اليوم في البوابة: {rate} لكل دولار.",
-    stillPending: (v) => <><strong>عدد المدفوعات التي تنتظر التأكيد: {v.n}.</strong> قد يستغرق الأمر دقائق. يتم التحقق عند فتح الصفحة وإضافة الرصيد مرة واحدة عند التأكيد.</>,
-    failed: (v) => <><strong>عدد المدفوعات الفاشلة أو الملغاة: {v.n}.</strong> لم يُضف شيء إلى الرصيد. إذا خُصم المبلغ، يعيده البنك خلال 72 ساعة.</>,
-    underpaid: (v) => <><strong>المبلغ المدفوع أقل من الفاتورة.</strong> لم يضف تلقائياً. أرسل معرف الفاتورة {v.ids} إلى الدعم للمراجعة.</>,
-    disabled: () => <><strong>بوابة الدفع غير مفعلة.</strong> يجب على المسؤول ضبط <code dir="ltr">NABUPAY_URL</code> و<code dir="ltr">NABUPAY_SECRET</code>. تواصل مع الدعم للشحن اليدوي.</>,
-    tomanDue: (v) => <>تدفع <strong>{v.toman}</strong> (سعر اليوم: {v.rate} لكل دولار). يضاف {v.usd} إلى محفظتك.</>,
+    stillPending: "عدد المدفوعات التي تنتظر التأكيد: {n}. قد يستغرق الأمر دقائق. يتم التحقق عند فتح الصفحة وإضافة الرصيد مرة واحدة عند التأكيد.",
+    failed: "عدد المدفوعات الفاشلة أو الملغاة: {n}. لم يُضف شيء إلى الرصيد. إذا خُصم المبلغ، يعيده البنك خلال 72 ساعة.",
+    underpaid: "المبلغ المدفوع أقل من الفاتورة. لم يضف تلقائياً. أرسل معرف الفاتورة {ids} إلى الدعم للمراجعة.",
+    disabled: "بوابة الدفع غير مفعلة. يجب على المسؤول ضبط {urlEnv} و{secretEnv}. تواصل مع الدعم للشحن اليدوي.",
+    tomanDue: "تدفع {toman} (سعر اليوم: {rate} لكل دولار). يضاف {usd} إلى محفظتك.",
   },
 };
 
@@ -231,7 +231,7 @@ export function PaymentsDisabled() {
   return (
     <div className="callout warn">
       <span className="ci"><Icon name="pause" size={18} /></span>
-      <div>{t('disabled')}</div>
+      <div>{t('disabled', { urlEnv: <code dir="ltr">NABUPAY_URL</code>, secretEnv: <code dir="ltr">NABUPAY_SECRET</code> })}</div>
     </div>
   );
 }
@@ -267,7 +267,7 @@ export function BankRateNote({ usd: amount, rate } = {}) {
   if (r > 0) {
     const n = Number(amount);
     if (n > 0) {
-      return <p className="muted pay-note toman-due">{t('tomanDue', { toman: toman(n * r), rate: toman(r), usd: usd(n) })}</p>;
+      return <p className="muted pay-note toman-due">{t('tomanDue', { toman: <strong>{toman(n * r)}</strong>, rate: toman(r), usd: usd(n) })}</p>;
     }
     return <p className="muted pay-note">{t('tomanRate', { rate: toman(r) })}</p>;
   }

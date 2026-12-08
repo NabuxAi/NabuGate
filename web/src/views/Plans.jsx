@@ -86,7 +86,7 @@ const T = {
     step3t: 'بازگشت و تأیید',
     step3b: 'به «حساب و مصرف» برمی‌گردید. پنل از خودِ درگاه می‌پرسد پول رسیده یا نه و بعد موجودی را اضافه می‌کند.',
     step4t: 'مصرف',
-    step4b: () => <>هر درخواست به قیمت واقعی مدل از موجودی کم می‌شود. هدر <code dir="ltr">X-Nabu-Balance-USD</code> روی هر پاسخ باقی‌مانده را می‌گوید.</>,
+    step4b: "هر درخواست به قیمت واقعی مدل از موجودی کم می‌شود. هدر {balanceHeader} روی هر پاسخ باقی‌مانده را می‌گوید.",
     troubleTitle: 'مشکل در پرداخت؟',
     fullGuide: 'راهنمای کامل',
     faq1q: 'پول از حسابم کم شد ولی موجودی اضافه نشد',
@@ -94,11 +94,11 @@ const T = {
     faq2q: 'بعد از پرداخت به صفحهٔ خطا برگشتم',
     faq2a: 'مهم نیست آدرس بازگشت چه می‌گوید؛ پنل به چیزی که در آدرس است اعتماد نمی‌کند و مستقیم از درگاه می‌پرسد. وارد پنل شوید و «پرداخت‌ها» را باز کنید. اگر وضعیت «در انتظار» ماند، شناسهٔ فاکتور را برای پشتیبانی بفرستید.',
     faq3q: 'خطای «درگاه پرداخت آدرسی برای ادامه نداد»',
-    faq3a: () => <>پل پرداخت نتوانست فاکتور بسازد؛ معمولاً درگاه بانکی موقتاً در دسترس نیست. چند دقیقه بعد دوباره تلاش کنید. اگر تکرار شد، مدیر باید لاگ دروازه را برای پیام <code>payment bridge refused</code> ببیند.</>,
+    faq3a: "پل پرداخت نتوانست فاکتور بسازد؛ معمولاً درگاه بانکی موقتاً در دسترس نیست. چند دقیقه بعد دوباره تلاش کنید. اگر تکرار شد، مدیر باید لاگ دروازه را برای پیام {bridgeError} ببیند.",
     faq4q: 'چرا مبلغ به دلار است؟',
     faq4a: 'دروازه قیمت مدل‌ها را به دلار حساب می‌کند و موجودی هم با همان واحد نگه‌داری می‌شود تا یک عدد در دو جا دو معنی نداشته باشد. معادل تومانی را درگاه بانکی لحظهٔ پرداخت نشان می‌دهد.',
     faq5q: 'کلیدم خطای ۴۰۲ می‌دهد',
-    faq5a: () => <>یعنی موجودی صفر شده. با هر مبلغی شارژ کنید، همان لحظه کلید دوباره کار می‌کند؛ نیازی به ساخت کلید جدید نیست. برای این که غافلگیر نشوید، پاسخ‌ها وقتی موجودی زیر ۱ دلار برود هدر <code>X-Nabu-Balance-Warning: low</code> دارند.</>,
+    faq5a: "یعنی موجودی صفر شده. با هر مبلغی شارژ کنید، همان لحظه کلید دوباره کار می‌کند؛ نیازی به ساخت کلید جدید نیست. برای این که غافلگیر نشوید، پاسخ‌ها وقتی موجودی زیر ۱ دلار برود هدر {warningHeader} دارند.",
     footer: 'همهٔ مبالغ به دلار (USD) است. موجودی قابل برداشت نقدی نیست و بین حساب‌ها منتقل نمی‌شود. {zero} ریال کارمزد اضافه از طرف NabuGate؛ کارمزد درگاه در صورت وجود، روی صفحهٔ بانک نمایش داده می‌شود.',
   },
   en: {
@@ -163,7 +163,7 @@ const T = {
     step3t: 'Return and confirmation',
     step3b: 'You land back on “Account & usage”. The console asks the gateway itself whether the money arrived, then credits your balance.',
     step4t: 'Usage',
-    step4b: () => <>Each request deducts the model’s actual price from your balance. The <code dir="ltr">X-Nabu-Balance-USD</code> header on every response shows what is left.</>,
+    step4b: "Each request deducts the model’s actual price from your balance. The {balanceHeader} header on every response shows what is left.",
     troubleTitle: 'Trouble paying?',
     fullGuide: 'Full guide',
     faq1q: 'Money left my account but my balance didn’t go up',
@@ -171,11 +171,11 @@ const T = {
     faq2q: 'I was sent to an error page after paying',
     faq2a: 'It doesn’t matter what the return URL says; the console doesn’t trust anything in the URL and asks the gateway directly. Sign in and open “Payments”. If the status stays “Pending”, send the invoice ID to support.',
     faq3q: 'Error “The payment gateway did not return a checkout URL.”',
-    faq3a: () => <>The payment bridge couldn’t create an invoice; usually the bank gateway is temporarily unavailable. Try again in a few minutes. If it keeps happening, an admin should check the gateway logs for <code>payment bridge refused</code>.</>,
+    faq3a: "The payment bridge couldn’t create an invoice; usually the bank gateway is temporarily unavailable. Try again in a few minutes. If it keeps happening, an admin should check the gateway logs for {bridgeError}.",
     faq4q: 'Why are amounts in dollars?',
     faq4a: 'The gateway prices models in dollars, and your balance is kept in the same unit so one number never means two things in two places. The bank gateway shows the toman equivalent at the moment of payment.',
     faq5q: 'My key returns a 402 error',
-    faq5a: () => <>It means your balance has hit zero. Top up any amount and the key works again instantly; no need to create a new one. So it never catches you off guard, responses carry the <code>X-Nabu-Balance-Warning: low</code> header once your balance drops below $1.</>,
+    faq5a: "It means your balance has hit zero. Top up any amount and the key works again instantly; no need to create a new one. So it never catches you off guard, responses carry the {warningHeader} header once your balance drops below $1.",
     footer: 'All amounts are in US dollars (USD). Credit cannot be withdrawn as cash or transferred between accounts. NabuGate adds no fees of its own; any gateway fee is shown on the bank’s page.',
   },
   ar: {
@@ -250,9 +250,9 @@ const T = {
     faq4a: "تسعّر البوابة النماذج بالدولار وتحتفظ بالرصيد بالوحدة نفسها. تعرض بوابة الدفع المقابل بالتومان عند الدفع.",
     faq5q: "يعيد مفتاحي خطأ 402",
     footer: "جميع المبالغ بالدولار الأمريكي (USD). لا يمكن سحب الرصيد نقداً أو نقله بين الحسابات. لا تضيف NabuGate أي رسوم؛ وتظهر رسوم بوابة الدفع، إن وجدت، على صفحة البنك.",
-    step4b: () => <>يُخصم سعر النموذج الفعلي من رصيدك لكل طلب. تعرض ترويسة <code dir="ltr">X-Nabu-Balance-USD</code> الرصيد المتبقي في كل استجابة.</>,
-    faq3a: () => <>تعذر إنشاء الفاتورة؛ قد تكون بوابة الدفع غير متاحة مؤقتاً. حاول مجدداً لاحقاً. إذا استمر الخطأ، يجب على المسؤول التحقق من رسالة <code dir="ltr">payment bridge refused</code> في السجلات.</>,
-    faq5a: () => <>يعني ذلك نفاد رصيدك. اشحن بأي مبلغ ليعمل المفتاح مجدداً دون إنشاء مفتاح جديد. عند انخفاض الرصيد عن دولار واحد، تحمل الاستجابة ترويسة <code dir="ltr">X-Nabu-Balance-Warning: low</code>.</>,
+    step4b: "يُخصم سعر النموذج الفعلي من رصيدك لكل طلب. تعرض ترويسة {balanceHeader} الرصيد المتبقي في كل استجابة.",
+    faq3a: "تعذر إنشاء الفاتورة؛ قد تكون بوابة الدفع غير متاحة مؤقتاً. حاول مجدداً لاحقاً. إذا استمر الخطأ، يجب على المسؤول التحقق من رسالة {bridgeError} في السجلات.",
+    faq5a: "يعني ذلك نفاد رصيدك. اشحن بأي مبلغ ليعمل المفتاح مجدداً دون إنشاء مفتاح جديد. عند انخفاض الرصيد عن دولار واحد، تحمل الاستجابة ترويسة {warningHeader}.",
   },
 };
 
@@ -542,7 +542,7 @@ export default function Plans() {
         <div className="card-head"><h3><Icon name="info" size={17} />{t('howTitle')}</h3></div>
         <div className="steps stagger">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="step"><span className="num">{fmtInt(n)}</span><div><strong>{t('step' + n + 't')}</strong><span>{t('step' + n + 'b')}</span></div></div>
+            <div key={n} className="step"><span className="num">{fmtInt(n)}</span><div><strong>{t('step' + n + 't')}</strong><span>{t('step' + n + 'b', { balanceHeader: <code dir="ltr">X-Nabu-Balance-USD</code> })}</span></div></div>
           ))}
         </div>
       </div>
@@ -551,7 +551,7 @@ export default function Plans() {
         <div className="card-head"><h3><Icon name="alert" size={17} />{t('troubleTitle')}</h3><button className="btn btn-ghost" onClick={() => navigate('docs')}>{t('fullGuide')}</button></div>
         {[1, 2, 3, 4, 5].map((n) => (
           <details key={n} className="faq"><summary>{t('faq' + n + 'q')}</summary>
-            <div className="faq-body">{t('faq' + n + 'a')}</div>
+            <div className="faq-body">{t('faq' + n + 'a', { bridgeError: <code dir="ltr">payment bridge refused</code>, warningHeader: <code dir="ltr">X-Nabu-Balance-Warning: low</code> })}</div>
           </details>
         ))}
       </div>
