@@ -115,6 +115,24 @@ func siteOrigins(r *http.Request) (fa, intl string) {
 	return base, base
 }
 
+// persianRedirect is where a Persian page requested on the international host
+// belongs. Persian is served on gate.nabuxai.ir only: .com is English unless
+// English or Arabic is asked for, so /fa and ?lang=fa there move to the same
+// page on .ir, keeping any other query (utm and the like). A self-hosted
+// deployment has one origin for every language and never redirects.
+func persianRedirect(r *http.Request, pg seoPage, faOrigin, intlOrigin string) (string, bool) {
+	if pg.lang != "fa" || strings.EqualFold(originHost(faOrigin), originHost(publicBase(r))) {
+		return "", false
+	}
+	target := pageURL(pg.kind, "fa", faOrigin, intlOrigin)
+	q := r.URL.Query()
+	q.Del("lang")
+	if enc := q.Encode(); enc != "" {
+		target += "?" + enc
+	}
+	return target, true
+}
+
 func originHost(origin string) string {
 	u, err := url.Parse(origin)
 	if err != nil {

@@ -47,19 +47,38 @@ export function isIranHost() {
   return /\.ir$/i.test(window.location.hostname || '');
 }
 
-// Order: an explicit choice in the URL, then — on a .ir host — Persian, then
-// the one remembered from last time, then the browser's own preference list,
-// then Persian.
+// Persian lives on gate.nabuxai.ir only. On the international host it is not
+// served at all: a Persian page there is a link to the same page on .ir (the
+// server redirects /fa the same way, internal/server/seo.go), so a Persian
+// browser or a choice remembered from an older visit no longer opens .com in
+// Persian. Any other host is self-hosted and keeps every language.
+const PERSIAN_HOME = { 'gate.nabuxai.com': 'https://gate.nabuxai.ir' };
+
+export function persianOrigin() {
+  if (typeof window === 'undefined') return null;
+  return PERSIAN_HOME[(window.location.hostname || '').toLowerCase()] || null;
+}
+const servable = (l) => (l === 'fa' && persianOrigin() ? null : l);
+
+// Order: an explicit choice in the URL, then the one remembered from last
+// time, then Persian on a .ir host and English everywhere else. The browser's
+// own language is not consulted: English is the default outside Iran.
 export function detectLang() {
-  const explicit = supported(new URLSearchParams(window.location.search).get('lang')) || langFromPath();
+  const explicit = servable(supported(new URLSearchParams(window.location.search).get('lang')) || langFromPath());
   if (explicit) {
     writeStored(explicit);
     return explicit;
   }
-  const stored = supported(readStored());
+  const stored = servable(supported(readStored()));
   if (stored) return stored;
-  if (isIranHost()) return 'fa';
-  return supported(window.navigator.language) || 'en';
+  return isIranHost() ? 'fa' : 'en';
+}
+
+// The current page on the Persian host, without a language prefix or ?lang=.
+function persianURL(origin) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('lang');
+  return origin + stripLangPrefix(url.pathname) + url.search + url.hash;
 }
 
 let current = isIranHost() ? 'fa' : 'en';
@@ -70,6 +89,7 @@ export const getLang = () => current;
 // language's own URL as canonical (internal/server/seo.go), so links on the
 // public pages point there rather than at the Persian copy.
 export function langHref(href, lang = current) {
+  if (lang === 'fa' && persianOrigin() && href.startsWith('/') && !href.startsWith('//')) return persianOrigin() + href;
   if ((lang === 'fa' && isIranHost()) || !href.startsWith('/') || href.startsWith('//')) return href;
   const [path, hash] = href.split('#');
   if (!BUILTIN.includes(lang)) {
@@ -201,6 +221,11 @@ export function I18nProvider({ children }) {
   const setLang = useCallback((value) => {
     const l = supported(value);
     if (!l) return;
+    const away = l === 'fa' ? persianOrigin() : null;
+    if (away) {
+      window.location.assign(persianURL(away));
+      return;
+    }
     activateTranslation(l, true);
     writeStored(l);
     apply(l);

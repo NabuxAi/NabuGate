@@ -110,6 +110,10 @@ func (s *staticSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if pg, ok := publicPage(p, r.URL.Query(), defaultLang); ok {
 		faOrigin, intlOrigin := siteOrigins(r)
+		if target, ok := persianRedirect(r, pg, faOrigin, intlOrigin); ok {
+			http.Redirect(w, r, target, http.StatusMovedPermanently)
+			return
+		}
 		serveShell(w, r, http.StatusOK, renderShell(s.files["index.html"].body, pg, faOrigin, intlOrigin))
 		return
 	}
