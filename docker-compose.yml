@@ -11,6 +11,7 @@ services:
       # and it works out of the box. Override the routing only if you need to:
       # paste a whole config here (mount-free) or mount a file (see volumes note).
       - NABU_CONFIG_YAML=${NABU_CONFIG_YAML:-}
+      - CILLA_API_KEY=${CILLA_API_KEY:-}
       # Gateway admin key projects must send as `Authorization: Bearer …`.
       # REQUIRED: the gateway refuses to start open unless this is set (or you
       # set NABU_ALLOW_NO_AUTH=1 to explicitly run without auth for local dev).
