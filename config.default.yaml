@@ -2506,12 +2506,9 @@ live:
 
 
 audio:
-  # Explicit Persian TTS routes; existing multilingual routes are unchanged.
-  nabu-voice-fa:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-lite
+  # Explicit Oncilla Persian TTS routes. nabu-voice-fa itself is defined further
+  # down (ElevenLabs v3 chain); a second key with the same name made the whole
+  # file fail to parse, so the gateway refused to start.
   nabu-voice-fa-fast:
     voice: parisa
     primary:
