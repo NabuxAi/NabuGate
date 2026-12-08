@@ -3,7 +3,7 @@ import Icon from './Icon.jsx';
 import { LANGS, useI18n, useT } from '../i18n/index.jsx';
 import { useTheme } from '../useTheme.js';
 import { BUILTIN } from '../i18n/languages.js';
-import { hasPack } from '../i18n/autoTranslate.js';
+import { hasPack, isCompletePack } from '../i18n/autoTranslate.js';
 
 /* The NabuGate mark: three routes converging on one gate. */
 export function Logo({ size = 36 }) {
@@ -44,13 +44,14 @@ export function LangSwitch({ className = '', size }) {
   const other = Object.values(LANGS).filter(l => !BUILTIN.includes(l.code));
   const sort = (a,b) => a.name.localeCompare(b.name, 'en');
   const options = list => list.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.name} ({l.code.toUpperCase()})</option>);
-  const packaged = other.filter(l => hasPack(l.code)).sort(sort);
+  const complete = other.filter(l => isCompletePack(l.code)).sort(sort);
+  const packaged = other.filter(l => hasPack(l.code) && !isCompletePack(l.code)).sort(sort);
   const remaining = other.filter(l => !hasPack(l.code)).sort(sort);
   const message = status === 'checking' || status === 'loading' ? t('loading') : status && status !== 'builtin' ? t(status) : '';
   return (
     <div className={'language-picker ' + className}>
       <select aria-label={t('language')} title={message || t('language')} className="input language-select" value={lang} onChange={e => setLang(e.target.value)}>
-        <optgroup label={t('builtin')}>{options(BUILTIN.map(c => LANGS[c]))}</optgroup>
+        <optgroup label={t('builtin')}>{options([...BUILTIN.map(c => LANGS[c]), ...complete])}</optgroup>
         {packaged.length > 0 && <optgroup label={t('packs')}>{options(packaged)}</optgroup>}
         <optgroup label={t('auto')}>{options(remaining)}</optgroup>
       </select>

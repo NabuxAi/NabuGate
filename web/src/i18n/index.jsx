@@ -168,12 +168,11 @@ export function translate(dict, lang, key, vars) {
   const english = dict?.en?.[key];
   const override = typeof english === 'string' ? lookupOverride(english,lang) : undefined;
   let v = override ?? dict?.[lang]?.[key];
-  if (v === undefined && lang !== 'fa') {
+  if (v === undefined) {
     v = dict?.en?.[key];
     if (typeof v === 'string') v = sourceTranslation(v, lang);
   }
   if (v === undefined) v = dict?.fa?.[key];
-  if (v === undefined && lang === 'fa') v = dict?.en?.[key];
   if (v === undefined) {
     if (import.meta.env?.DEV) console.warn(`[i18n] missing key "${key}"`);
     return key;

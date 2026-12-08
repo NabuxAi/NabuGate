@@ -1,3 +1,4 @@
+import coverage from './coverage.generated.json';
 // Only static application strings enter this queue. No account data, keys,
 // requests, API responses, or typed input are translated or transmitted.
 const files = import.meta.glob('./catalogs/*.json', { import: 'default' });
@@ -24,6 +25,7 @@ export const subscribeTranslation = fn => { listeners.add(fn); return () => list
 export const translationRevision = () => revision;
 export const translationStatus = () => status;
 export const hasPack = lang => Object.hasOwn(loaders, lang);
+export const isCompletePack = lang => coverage.complete.includes(lang);
 export async function readTranslationPack(lang) {
   if (packs[lang]) return packs[lang];
   if (!hasPack(lang)) return {};
@@ -65,9 +67,10 @@ export function sourceTranslation(source, lang) {
   if (typeof source !== 'string' || !source || !/[A-Za-z]/.test(source) || /^\/(?:[^\s{}]+\/)*[^\s{}]+\.(?:jpg|png|webp|svg|mp4|webm|json|js|css|woff2?)$/i.test(source)) return source;
   const override = lookupOverride(source,lang);
   if (override !== undefined) return override;
-  if (['fa','en'].includes(lang)) return source;
+  if (lang === 'en') return source;
   const packaged = packs[lang]?.[source];
   if (valid(source, packaged)) return packaged;
+  if (lang === 'fa') return source;
   const key = lang + '\0' + source;
   const found = cache.get(key);
   if (found !== undefined) return found;
@@ -115,9 +118,10 @@ export async function activateTranslation(lang, interactive = false) {
   void loadOverrides(lang);
   engine = null;
   pending = new Set();
-  status = ['fa','en'].includes(lang) ? 'builtin' : 'checking';
+  const complete = isCompletePack(lang);
+  status = complete ? 'builtin' : 'checking';
   publish();
-  if (['fa','en'].includes(lang)) return;
+  if (complete) return;
   if (sessions.has(lang)) {
     engine = sessions.get(lang);
     status = 'ready';

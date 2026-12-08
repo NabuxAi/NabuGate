@@ -85,6 +85,9 @@ if (args.includes('--manifest')) {
   const file=path.join(root,'public/i18n/catalog.json');
   fs.mkdirSync(path.dirname(file),{recursive:true});
   fs.writeFileSync(file,JSON.stringify({languages:Object.keys(LANGS),sources,native,coverage})+'\n');
+  // Keep the runtime status aligned with audited static catalog coverage.
+  const complete = Object.keys(coverage).filter(code => coverage[code] === source.length);
+  fs.writeFileSync(path.join(root,'src/i18n/coverage.generated.json'),JSON.stringify({total:source.length,complete})+'\n');
   console.log('Catalog manifest:',source.length,'strings,',Object.keys(LANGS).length,'languages');
   process.exit(0);
 }
@@ -99,7 +102,8 @@ if (args.includes('--check')) {
     if (!Object.keys(pack).length) continue;
     for (const [a,b] of Object.entries(pack)) if (!good(a,b)) throw new Error('Invalid placeholders: '+code+': '+a);
     const n = source.filter(s => good(s,pack[s])).length;
-    console.log(code+': '+n+'/'+source.length+' static source strings');
+    const combined = source.filter(s => good(s,pack[s]) || good(s,native[code]?.[s])).length;
+    console.log(code+': '+combined+'/'+source.length+' static source strings (pack: '+n+')');
     count++;
   }
   console.log('Validated '+count+' offline packs; '+source.length+' extracted strings.');
