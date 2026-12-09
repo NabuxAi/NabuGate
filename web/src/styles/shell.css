@@ -679,3 +679,24 @@ html[lang="en"] .tbl thead th { text-transform: uppercase; letter-spacing: 0.05e
   .onboard-backdrop .onboard-body h2 { font-size: 18px; }
   .onboard-backdrop .onboard-foot { padding: 10px 16px 16px; }
 }
+
+/* Keep wide usage tables within their cards at every breakpoint, including
+   tablets that still show the desktop sidebar. The wrapper owns scrolling,
+   not the page or the native table. */
+.account-table-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.account-table-scroll > .tbl {
+  display: table;
+  width: 100%;
+  min-width: max-content;
+  overflow: visible;
+}
+.account-table-scroll > .tbl th,
+.account-table-scroll > .tbl td:not(.cell-wrap) {
+  white-space: nowrap;
+}
