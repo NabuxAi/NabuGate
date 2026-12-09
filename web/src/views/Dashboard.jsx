@@ -1,5 +1,6 @@
 import { navigate } from '../nav.js';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../components/Layout.jsx';
 import * as api from '../api.js';
 import { fmtInt, usd, useT } from '../i18n/index.jsx';
@@ -139,6 +140,30 @@ export default function Dashboard() {
     api.status().then(setStatus).catch(() => setStatus({}));
     if (!localStorage.getItem('nabugate_onboarding_done')) setShowOnboarding(true);
   }, []);
+
+  // A fixed dialog inside the animated view has the view as its containing
+  // block. Mount on body so it always belongs to the actual viewport.
+  useEffect(() => {
+    if (!showOnboarding) return;
+    const root = document.documentElement;
+    const body = document.body;
+    const oldRootOverflow = root.style.overflow;
+    const oldBodyOverflow = body.style.overflow;
+    root.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        localStorage.setItem('nabugate_onboarding_done', 'true');
+        setShowOnboarding(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      root.style.overflow = oldRootOverflow;
+      body.style.overflow = oldBodyOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showOnboarding]);
 
   const closeOnboarding = () => {
     localStorage.setItem('nabugate_onboarding_done', 'true');
@@ -284,8 +309,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {showOnboarding && (
-        <div className="modal-backdrop" style={{ backdropFilter: 'blur(8px)' }}>
+      {showOnboarding && createPortal(
+        <div className="modal-backdrop onboard-backdrop">
           <div className="card fade-in onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title">
             <div className="onboard-bar" />
             <div className="onboard-body fade-in" key={onboardingStep}>
@@ -309,7 +334,8 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </Layout>
   );
