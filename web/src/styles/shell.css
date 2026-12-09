@@ -579,3 +579,33 @@ html[lang="en"] .tbl thead th { text-transform: uppercase; letter-spacing: 0.05e
 .language-picker { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; max-width:160px; }
 .language-select { max-width:100%; width:100%; min-width:78px; font-size:12px; padding:5px 8px; }
 .language-status { max-width:160px; color:var(--ng-muted); font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
+
+/* Shared mobile layout: intrinsic widths must not force the whole viewport
+   to scroll sideways. Keep tables and code individually scrollable. */
+.content, .content > *, .grid > *, .grid-auto > *, .plan-grid > *, .col > * {
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .content { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .content .card, .content .plan { max-width: 100%; min-width: 0; }
+  .content .grid-2-wide, .content .grid-2-keys, .content .grid-3,
+  .content .plan-grid, .content .agent-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .content .input, .content textarea, .content select { max-width: 100%; min-width: 0; }
+  .content .card-head > *, .content .row-between > *, .content .row > * { min-width: 0; }
+  .content .row { flex-wrap: wrap; }
+  .content .card-head .btn, .content .plan .btn, .content .pay-form .btn,
+  .content .custom-topup .btn { white-space: normal; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+  .content .pay-form .btn-primary { min-width: 0; }
+  .content pre, .content .ng-table-scroll { max-width: 100%; overflow-x: auto; }
+  .content .callout > div, .content .banner-error > div, .content .banner-ok > div,
+  .content .plan li, .content .step > div, .content .faq-body { min-width: 0; overflow-wrap: anywhere; }
+  .topbar-actions { max-width: 100%; }
+  .topbar .sub { white-space: normal; overflow-wrap: anywhere; }
+  .content .view-enter, .content .fade-in, .content .stagger > * {
+    animation: none; opacity: 1; transform: none;
+  }
+}
+@media (max-width: 380px) {
+  .content .grid-auto, .content .stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .content .custom-topup .btn { flex: 1 1 100%; }
+}
