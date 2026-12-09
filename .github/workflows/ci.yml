@@ -52,3 +52,20 @@ jobs:
             -H 'Authorization: Bearer ci-admin-key' \
             http://127.0.0.1:18080/v1/models >/tmp/models.json
           grep -q 'nabu-fast' /tmp/models.json
+
+  ketab-ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: deploy/ketab-ocr/requirements.txt
+      - name: Install OCR service and test dependencies
+        run: pip install -r deploy/ketab-ocr/requirements.txt httpx==0.28.1
+      - name: Test OCR API
+        working-directory: deploy/ketab-ocr
+        run: python -m unittest -v
+      - name: Build private OCR container
+        run: docker build -t nabugate-ketabocr:ci deploy/ketab-ocr

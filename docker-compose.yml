@@ -70,6 +70,7 @@ services:
       # skip. Transcription has no keyed vendor otherwise (Parspack lists the
       # models but its /audio/transcriptions answers 500, measured directly).
       - WHISPER_BASE_URL=${WHISPER_BASE_URL:-http://whisper:8000/v1}
+      - KETABOCR_BASE_URL=${KETABOCR_BASE_URL-http://ketabocr:8000/v1}
       # 9Router — the self-hosted `ninerouter` service below. Points the 9router
       # provider (and its "9router/*" passthrough) at it over the internal Docker
       # network. Blank it to disable, or override with a tunnel URL if 9Router
@@ -211,7 +212,34 @@ services:
           memory: 1G
     restart: unless-stopped
 
+  # Private Persian OCR; model files survive restarts.
+  ketabocr:
+    build:
+      context: ./deploy/ketab-ocr
+      dockerfile: Dockerfile
+    environment:
+      - HF_HOME=/models
+      - OCR_THREADS=2
+    expose:
+      - "8000"
+    volumes:
+      - ketabocr-models:/models
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 3G
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10m
+    restart: unless-stopped
+
 volumes:
+  ketabocr-models:
+    name: ketabocr-models
   nabugate-state:
     name: nabugate-state
   ninerouter-data:
