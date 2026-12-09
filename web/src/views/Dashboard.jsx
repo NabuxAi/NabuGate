@@ -1,5 +1,6 @@
 import { navigate } from '../nav.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../components/Layout.jsx';
 import * as api from '../api.js';
 import { fmtInt, usd, useT } from '../i18n/index.jsx';
@@ -130,6 +131,7 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState(0);
+  const onboardingDialog = useRef(null);
 
   useEffect(() => {
     api.overview().then(setData).catch((e) => setError(e.message));
@@ -139,6 +141,23 @@ export default function Dashboard() {
     api.status().then(setStatus).catch(() => setStatus({}));
     if (!localStorage.getItem('nabugate_onboarding_done')) setShowOnboarding(true);
   }, []);
+
+  // The dialog is portaled outside the animated console. Keep the underlying
+  // app out of the tab order and focus the dialog without scrolling the page.
+  useEffect(() => {
+    if (!showOnboarding) return undefined;
+    const root = document.getElementById('root');
+    const previousFocus = document.activeElement;
+    const wasInert = root?.inert;
+    if (root) root.inert = true;
+    onboardingDialog.current?.focus({ preventScroll: true });
+    return () => {
+      if (root) root.inert = wasInert;
+      if (previousFocus?.isConnected && previousFocus !== document.body) {
+        previousFocus.focus?.({ preventScroll: true });
+      }
+    };
+  }, [showOnboarding]);
 
   const closeOnboarding = () => {
     localStorage.setItem('nabugate_onboarding_done', 'true');
@@ -284,9 +303,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {showOnboarding && (
-        <div className="modal-backdrop" style={{ backdropFilter: 'blur(8px)' }}>
-          <div className="card fade-in onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+      {showOnboarding && createPortal(
+        <div className="modal-backdrop onboard-backdrop">
+          <div ref={onboardingDialog} className="card onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title" tabIndex={-1}>
             <div className="onboard-bar" />
             <div className="onboard-body fade-in" key={onboardingStep}>
               <div className="onboard-icon"><Icon name={ob.icon} size={30} /></div>
@@ -299,7 +318,7 @@ export default function Dashboard() {
                   <div key={step} style={{ width: step === onboardingStep ? 20 : 8, height: 8, borderRadius: 999, background: step === onboardingStep ? 'var(--ng-accent)' : 'var(--ng-border-card)', transition: 'width 240ms var(--ng-ease-out)' }} />
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div className="onboard-actions">
                 <button onClick={closeOnboarding} className="btn" style={{ background: 'transparent', color: 'var(--ng-muted)' }}>{t('skip')}</button>
                 {onboardingStep < ONBOARDING.length - 1 ? (
                   <button onClick={() => setOnboardingStep((s) => s + 1)} className="btn btn-primary">{t('next')}<Icon name="arrow" size={15} className="flip-rtl" /></button>
@@ -309,7 +328,8 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </Layout>
   );
