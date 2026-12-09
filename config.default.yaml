@@ -170,6 +170,13 @@ mcp:
   token_env: NABUGATE_MCP_TOKEN
 
 providers:
+  # Private CPU Persian printed-text OCR; no external inference fallback.
+  ketabocr:
+    enabled: true
+    type: openai
+    base_url: "${KETABOCR_BASE_URL}"
+    passthrough: false
+
   oncilla:
     enabled: true
     type: openai
@@ -1577,6 +1584,12 @@ model_registry:
 
 
 models:
+  # Persian printed-text OCR; intentionally local-only.
+  nabu-ocr-fa:
+    primary:
+      provider: ketabocr
+      model: "ketab-ocr"
+
   # Optional Zooey-only routes, isolated from shared aliases.
   zooey-local-chat:
     primary:
@@ -3134,6 +3147,7 @@ skills_dir: "/app/presets/skills"
 templates_dir: "/app/presets/templates"
 
 pricing:
+  "ketabocr/*": {}
   # Internal Windows compute tariff, USD per million tokens (not a vendor invoice).
   'zooey_ollama/*': { input: 0.05, output: 0.15 }
   'zooey_ollama/qwen3.5:4b': { input: 0.05, output: 0.15 }

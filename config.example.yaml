@@ -14,6 +14,13 @@ server:
       rate_limit: 120
 
 providers:
+  # Private CPU Persian printed-text OCR; no external inference fallback.
+  ketabocr:
+    enabled: true
+    type: openai
+    base_url: "${KETABOCR_BASE_URL}"
+    passthrough: false
+
   oncilla:
     enabled: true
     type: openai
@@ -375,6 +382,12 @@ providers:
       - "jev-latest"
 
 models:
+  # Persian printed-text OCR; intentionally local-only.
+  nabu-ocr-fa:
+    primary:
+      provider: ketabocr
+      model: "ketab-ocr"
+
   nabu-fast:
     primary:
       provider: 9router
@@ -800,6 +813,7 @@ agents:
     temperature: 0.5
 
 pricing:
+  "ketabocr/*": {}
   # Per minute of session, billed per second — a live model has no tokens.
   "openai/gpt-realtime": { per_minute: 0.30 }
   "openai/gpt-4o": { input: 2.5, output: 10 }
