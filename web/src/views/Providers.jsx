@@ -109,7 +109,6 @@ const T = {
     f_mine: 'My keys',
     f_transcription: 'Transcription',
     f_chat: 'Chat',
-    f_iran: 'Available in Iran',
     f_missing: 'Not connected yet',
     saved: 'Your key for {name} was saved. Keys are tried in the order you added them; if the first one fails, the next is used automatically.',
     dropped: 'Your key for {name} was removed.',
@@ -160,14 +159,19 @@ export default function Providers() {
   const caps = CAP_LABEL[lang] || CAP_LABEL.fa;
   // The catalogue carries an English label and blurb next to the Persian ones;
   // either may be absent (a provider nobody catalogued has neither), and then
-  // the Persian — or the bare name — is what there is.
-  const labelOf = (p) => (lang !== 'fa' && lang !== 'ar' && p.label_en) || p.label || p.name;
-  const blurbOf = (p) => (lang !== 'fa' && lang !== 'ar' && p.blurb_en) || p.blurb;
+  // the Persian — or the bare name — is what there is. Only a Persian screen
+  // reads the Persian copy.
+  const labelOf = (p) => (lang !== 'fa' && p.label_en) || p.label || p.name;
+  const blurbOf = (p) => (lang !== 'fa' && p.blurb_en) || p.blurb;
   const [rows, setRows] = useState(null);
   const [canStore, setCanStore] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [filter, setFilter] = useState('all');
+  // "Reachable from Iran" is a Persian reader's question; no other language
+  // shows the filter or the tag.
+  const filters = lang === 'fa' ? FILTERS : FILTERS.filter((id) => id !== 'iran');
+  const view = filters.includes(filter) ? filter : 'all';
   const [editing, setEditing] = useState(null); // provider name whose key form is open
   const [draftKey, setDraftKey] = useState('');
   const [draftLabel, setDraftLabel] = useState('');
@@ -192,15 +196,15 @@ export default function Providers() {
 
   const shown = useMemo(() => {
     if (!rows) return null;
-    switch (filter) {
+    switch (view) {
       case 'live': return rows.filter((p) => p.live);
       case 'mine': return rows.filter((p) => p.have_key);
       case 'iran': return rows.filter((p) => p.iran);
       case 'missing': return rows.filter((p) => !p.configured);
       case 'all': return rows;
-      default: return rows.filter((p) => (p.capabilities || []).includes(filter));
+      default: return rows.filter((p) => (p.capabilities || []).includes(view));
     }
-  }, [rows, filter]);
+  }, [rows, view]);
 
   const saveKey = async (name) => {
     setBusy(name);
@@ -262,10 +266,10 @@ export default function Providers() {
       )}
 
       <div className="card" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {FILTERS.map((id) => (
+        {filters.map((id) => (
           <button
             key={id}
-            className={filter === id ? 'btn btn-sm' : 'btn btn-sm btn-ghost'}
+            className={view === id ? 'btn btn-sm' : 'btn btn-sm btn-ghost'}
             onClick={() => setFilter(id)}
           >
             {t('f_' + id)}
@@ -297,7 +301,7 @@ export default function Providers() {
               {(p.capabilities || []).map((c) => (
                 <span className="tag tag-cap" key={c}>{caps[c] || c}</span>
               ))}
-              {p.iran && <span className="tag tag-cap">{t('f_iran')}</span>}
+              {p.iran && lang === 'fa' && <span className="tag tag-cap">{t('f_iran')}</span>}
             </div>
 
             <div className="prov-state">

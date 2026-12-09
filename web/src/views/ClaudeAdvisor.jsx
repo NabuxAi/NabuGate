@@ -32,7 +32,7 @@ const T = {
     signup: 'ساخت حساب و شارژ', guide: 'راهنمای اتصال', day: 'روز', hour: 'ساعت', req: 'درخواست', tokens: 'توکن',
   },
   en: {
-    kicker: 'Greater Iran · usage calculator',
+    kicker: 'Claude · usage calculator',
     title: 'How many hours a day will you use AI?',
     desc: 'Five inputs estimate daily tokens, daily cost, and a suggested top-up. Public API reference rates are not a NabuGate price quote.',
     model: 'Reference model', work: 'Workload', hours: 'Hours per day', speed: 'Requests per hour', days: 'Workdays per month',
@@ -45,7 +45,7 @@ const T = {
     signup: 'Create account and top up', guide: 'Connection guide', day: 'days', hour: 'hours', req: 'requests', tokens: 'tokens',
   },
   ar: {
-    kicker: 'إيران الكبرى · حاسبة الاستهلاك',
+    kicker: 'Claude · حاسبة الاستهلاك',
     title: 'كم ساعة تعمل بالذكاء الاصطناعي يومياً؟',
     desc: 'خمسة اختيارات لتقدير الرموز والكلفة والرصيد المقترح. الأسعار مرجعية وليست عرض سعر نهائياً من NabuGate.',
     model: 'النموذج', work: 'نوع العمل', hours: 'ساعات يومية', speed: 'طلبات في الساعة', days: 'أيام العمل شهرياً',
