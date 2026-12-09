@@ -42,12 +42,12 @@ export default function DocsEn({ active, go, BASE, ORIGIN, KEY }) {
           <H2>{"" + lt("How payment works") + ""}</H2>
           <Steps items={[
             "" + lt("In the console, go to “Plans & top-up” and choose a package or a custom amount ($1 to $5,000).") + "",
-            "" + lt("You’re redirected to the bank gateway, which shows the amount in Toman at the day’s rate. You enter your card details there; this console never sees or stores any card information.") + "",
+            "" + lt("You’re redirected to the bank gateway. You enter your card details there; this console never sees or stores any card information.") + "",
             "" + lt("After paying, you land back on “Balance & usage”. The console asks the gateway itself whether the payment arrived, and credits your balance only once it’s confirmed.") + "",
             "" + lt("Your keys work with the new balance immediately. There’s no need to create a new key.") + "",
           ]} />
           <H2>{"" + lt("Why USD?") + ""}</H2>
-          <p>{"" + lt("The gateway prices every model in US dollars (the same unit providers publish their prices in), and your balance is kept in that unit too, so a number never means two different things in two places. The bank gateway shows the Toman equivalent at the moment you pay, and it appears on your bank receipt.") + ""}</p>
+          <p>{"" + lt("The gateway prices every model in US dollars (the same unit providers publish their prices in), and your balance is kept in that unit too, so a number never means two different things in two places. The amount you paid appears on your bank receipt.") + ""}</p>
           <H2>{"" + lt("How much does a request cost?") + ""}</H2>
           <p>{"" + lt("Each model is priced per million input and output tokens; you can see the rates in “Models”. Every response carries two headers, so you’re never caught off guard:") + ""}</p>
           <CodeBlock code={`X-Nabu-Balance-USD: 4.1837       # remaining balance after this request
@@ -71,7 +71,7 @@ X-Nabu-Balance-Warning: low       # only when the balance is below $1`} label="r
           <Faq q={"" + lt("The payment shows “Expired”") + ""}>{"" + lt("The invoice was never confirmed within seven days, so it is no longer checked. Nothing was charged to your balance. If money did leave your card, the bank returns it; if not, send the invoice ID to support.") + ""}</Faq>
           <Faq q={"" + lt("My balance is less than the plan’s price") + ""}>{"" + lt("Press “Pay the difference and activate”: you pay only the shortfall (at least $1), and the plan is activated as soon as the payment is confirmed — no second step.") + ""}</Faq>
           <Faq q={"" + lt("I paid twice") + ""}>{"" + lt("Each invoice is credited to your balance only once, and refreshing the page never counts anything twice. If you really do have two successful transactions at the bank, both appear in “Payments” with separate IDs, and both have been credited to your balance. To get one of them refunded, give the invoice ID to support.") + ""}</Faq>
-          <Faq q={"" + lt("The amount on the bank page is different from what I chose") + ""}>{"" + lt("You choose an amount in dollars and the bank charges in Toman; the conversion uses the gateway’s live rate. What’s added to your balance is exactly the dollar amount you chose, regardless of that day’s rate.") + ""}</Faq>
+          <Faq q={"" + lt("The amount on the bank page is different from what I chose") + ""}>{"" + lt("The bank may charge in its own currency at the gateway’s live rate. What’s added to your balance is exactly the dollar amount you chose, regardless of that day’s rate.") + ""}</Faq>
           <Faq q={"" + lt("My key still returns 402 after topping up") + ""}>{"" + lt("Check your balance in “Balance & usage”. If it’s still zero, the payment hasn’t been confirmed; click “Check again”. If your balance is positive but you still get 402, the key belongs to a different account; in “API keys”, make sure you’re using a key that was created in this account.") + ""}</Faq>
           <H2>{"" + lt("What support needs to follow up") + ""}</H2>
           <p>{"" + lt("The invoice ID from the “Payments” table, the date and amount, and your account email. Your card number and the full bank receipt aren’t needed.") + ""}</p>
@@ -191,7 +191,7 @@ claude`} label="PowerShell" />
             <>{"" + lt("In the") + " "}<a href="/panel/">{"" + lt("NabuGate panel") + ""}</a>{"" + lt(", open “API keys” and create a key. It starts with") + " "}<code>ng-</code>{" " + lt("and is shown in full only once.") + ""}</>,
             <>{"" + lt("Open Claude Desktop but") + " "}<strong>{"" + lt("do not sign in") + ""}</strong>{"" + lt(". On Windows use the") + " "}<code>☰</code>{" " + lt("menu at the top left, on macOS the menu bar:") + " "}<code>Help → Troubleshooting → Enable Developer Mode</code>.</>,
             <>{"" + lt("From the new Developer menu, open") + " "}<code>Configure Third-Party Inference…</code>.</>,
-            <>{"" + lt("Under") + " "}<strong>{"" + lt("Connection") + ""}</strong>{"" + lt(", enter the values below. From inside Iran, use") + " "}<code>https://gate.nabuxai.ir</code>{"" + lt(". The base URL has no") + " "}<code>/v1</code>.</>,
+            <>{"" + lt("Under") + " "}<strong>{"" + lt("Connection") + ""}</strong>{"" + lt(", enter the values below. The base URL has no") + " "}<code>/v1</code>.</>,
             <>{"" + lt("Under") + " "}<strong>{"" + lt("Models") + ""}</strong>{"" + lt(", add") + " "}<code>claude-sonnet-5-5</code>, <code>claude-opus-5-5</code>{" " + lt("and") + " "}<code>claude-haiku-5-5</code>{"" + lt(", exactly as written.") + ""}</>,
             <>{"" + lt("Click") + " "}<code>Apply Changes</code>{"" + lt(", then") + " "}<code>Save &amp; Restart</code>{"" + lt(". When the app reopens, choose to continue in third-party mode on the sign-in screen.") + ""}</>,
           ]} />
@@ -218,7 +218,6 @@ Models             : claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5`} labe
           <H2>{"" + lt("Troubleshooting and security") + ""}</H2>
           <Faq q={"" + lt("401 or 402 error?") + ""}>{"" + lt("401 means the key is wrong or revoked. 402 means the NabuGate wallet balance is too low. Check both in the panel. These errors come from NabuGate, not from an Anthropic account.") + ""}</Faq>
           <Faq q={"" + lt("The model is missing in Claude Desktop") + ""}>{"" + lt("Type the ID exactly as above. Claude Desktop does not recognise or list names like") + " "}<code>nabu-claude</code>{" " + lt("or") + " "}<code>nabu-smart</code>{"" + lt(". If your key has an allow-list, these IDs must be on it.") + ""}</Faq>
-          <Faq q={"" + lt("It does not connect from Iran") + ""}>{"" + lt("Set the base URL to") + " "}<code>https://gate.nabuxai.ir</code>{"" + lt(". The same key works on both addresses.") + ""}</Faq>
           <Faq q={"" + lt("My key leaked") + ""}>{"" + lt("Revoke it in the panel and create a new one. Do not put keys in screenshots, chats or the Custom headers field.") + ""}</Faq>
           <p>{"" + lt("Official reference:") + " "}<a href="https://claude.com/docs/third-party/claude-desktop/gateway" target="_blank" rel="noreferrer">{"" + lt("Claude Desktop Gateway guide") + ""}</a>.</p>
         </section>
@@ -515,7 +514,7 @@ NABU_PUBLIC_URL=https://gate.example.com # fallback when the proxy sends no X-Fo
             <li><code>wallet credited</code>{"" + lt(": the credit was added, with the invoice number and the new balance.") + ""}</li>
           </ul>
           <Callout kind="warn" icon="⚠️">
-            <strong>{"" + lt("Wrong return URL:") + ""}</strong>{" " + lt("a proxy must send") + " "}<code>X-Forwarded-Host</code>{" " + lt("and") + " "}<code>X-Forwarded-Proto</code>{"" + lt(". The return URL follows those, so the Iran mirror (") + ""}<code dir="ltr">gate.nabuxai.ir</code>{"" + lt(") sends the payer back to the mirror even when") + " "}<code>NABU_PUBLIC_URL</code>{" " + lt("names the canonical host. A forwarded host that matches neither the pin nor those public names is ignored. If the proxy sends no forwarded host, set") + " "}<code>NABU_PUBLIC_URL</code>{" " + lt("or the URL is built from") + " "}<code>Host</code>{"" + lt(", which may be internal.") + ""}</Callout>
+            <strong>{"" + lt("Wrong return URL:") + ""}</strong>{" " + lt("a proxy must send") + " "}<code>X-Forwarded-Host</code>{" " + lt("and") + " "}<code>X-Forwarded-Proto</code>{"" + lt(". The return URL follows those, so a mirror host sends the payer back to that mirror even when") + " "}<code>NABU_PUBLIC_URL</code>{" " + lt("names the canonical host. A forwarded host that matches neither the pin nor those public names is ignored. If the proxy sends no forwarded host, set") + " "}<code>NABU_PUBLIC_URL</code>{" " + lt("or the URL is built from") + " "}<code>Host</code>{"" + lt(", which may be internal.") + ""}</Callout>
           <Callout icon="💡">{"" + lt("Manual top-ups from the admin console (“Users” → top-up) need no gateway and are recorded as") + " "}<code>admin-recharge</code>.</Callout>
           <p>{"" + lt("A fuller guide lives in the repo:") + " "}<code dir="ltr">docs/payments.md</code>.</p>
         </section>

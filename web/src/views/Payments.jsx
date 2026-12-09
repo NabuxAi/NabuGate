@@ -97,7 +97,7 @@ const T = {
     colAmount: 'Amount',
     colStatus: 'Status',
     colDate: 'Date',
-    footer: 'To follow up with support, send the invoice ID. Positive amounts are USD credit added; negative ones are plan purchases paid from your balance. The toman amount you paid is on the bank receipt.',
+    footer: 'To follow up with support, send the invoice ID. Positive amounts are USD credit added; negative ones are plan purchases paid from your balance.',
   },
 };
 

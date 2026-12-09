@@ -128,11 +128,11 @@ export const usd = (n) => {
 
 /*
  * A toman figure: whole toman, grouped, with the unit. Only ever fed a rate
- * the payment bridge gave (usd_toman in /api/status) — never a constant.
+ * the payment bridge gave (usd_toman in /api/status) — never a constant — and
+ * only on a Persian screen (tomanRate in PaymentNotices), so the unit is Persian.
  */
 export function toman(n) {
-  const v = Math.round(Number(n || 0));
-  return current === 'en' ? `${fmtInt(v)} toman` : `${fmtInt(v)} تومان`;
+  return `${fmtInt(Math.round(Number(n || 0)))} تومان`;
 }
 
 /* Dates follow the language: the Solar Hijri calendar in Persian. */
