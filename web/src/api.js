@@ -303,3 +303,17 @@ export const qwenRequestDetail = (id, signal) => req("/qwen/requests/" + encodeU
 export const localizationCatalog = () => req('/admin/localization/catalog');
 export const localizationOverrides = lang => req('/admin/localization/'+encodeURIComponent(lang));
 export const saveLocalization = (lang,updates) => req('/admin/localization/'+encodeURIComponent(lang), {method:'PUT',body:JSON.stringify({updates})});
+
+export const studioProjects = () => req("/studio/projects");
+export const saveStudioProject = (name, settings) => req("/studio/projects/"+encodeURIComponent(name), {method:"PUT",body:JSON.stringify(settings)});
+export const studioTeams = () => req('/studio/teams');
+export const createStudioTeam = name => req('/studio/teams',{method:'POST',body:JSON.stringify({name})});
+export const inviteStudioTeam = (id,email,role) => req('/studio/teams/'+encodeURIComponent(id)+'/invite',{method:'POST',body:JSON.stringify({email,role})});
+export const acceptStudioTeam = id => req('/studio/teams/'+encodeURIComponent(id)+'/accept',{method:'POST'});
+export const removeStudioTeamMember = (id,email) => req('/studio/teams/'+encodeURIComponent(id)+'/remove',{method:'POST',body:JSON.stringify({email})});
+export const deleteStudioTeam = id => req('/studio/teams/'+encodeURIComponent(id),{method:'DELETE'});
+export const assignStudioProjectTeam = (name,team_id) => req('/studio/projects/'+encodeURIComponent(name)+'/team',{method:'PUT',body:JSON.stringify({team_id})});
+export const studioCatalog = () => req('/studio/catalog');
+export const submitStudioListing = settings => req('/studio/catalog',{method:'POST',body:JSON.stringify(settings)});
+export const reviewStudioListing = (id,decision) => req('/studio/catalog/'+encodeURIComponent(id)+'/review',{method:'POST',body:JSON.stringify({decision})});
+export const withdrawStudioListing = id => req('/studio/catalog/'+encodeURIComponent(id),{method:'DELETE'});
