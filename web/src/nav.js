@@ -14,6 +14,7 @@ export const navGroups = [
     key: 'overview',
     items: [
       { id: 'dashboard', icon: 'grid' },
+      { id: 'studio', icon: 'sparkles' },
       { id: 'account', icon: 'wallet' },
       { id: 'plans', icon: 'sparkles' },
       { id: 'payments', icon: 'card' },
@@ -62,6 +63,7 @@ export const NAV_T = {
     'group.account': 'حساب کاربری',
     'group.admin': 'مدیریت کل',
     dashboard: 'داشبورد',
+    studio: 'استودیوی هوش مصنوعی',
     account: 'حساب و مصرف',
     plans: 'خرید و شارژ',
     payments: 'پرداخت‌ها',
@@ -90,6 +92,7 @@ export const NAV_T = {
     'group.account': 'Account',
     'group.admin': 'Administration',
     dashboard: 'Dashboard',
+    studio: 'AI Studio',
     account: 'Balance & usage',
     plans: 'Plans & top-up',
     payments: 'Payments',

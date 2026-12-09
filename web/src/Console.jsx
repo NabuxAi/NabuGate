@@ -31,6 +31,7 @@ import Templates from './views/Templates.jsx';
  * visitors cannot open. The views stay together in one chunk on purpose:
  * moving between them should be instant, not a network round trip per click.
  */
+const Studio = lazy(() => import('./views/Studio.jsx'));
 const Localization = lazy(() => import('./views/Localization.jsx'));
 const Docs = lazy(() => import('./views/Docs.jsx'));
 
@@ -39,6 +40,7 @@ const VIEWS = {
   localization: () => <Localization />,
 
   dashboard: () => <Dashboard />,
+  studio: (p) => <Studio admin={!!p?.admin} />,
   providers: () => <Providers />,
   'provider-requests': () => <ProviderRequests />,
   opsless: () => <Opsless />,
@@ -67,7 +69,7 @@ export default function Console({ view, session, navigate, isPanel, isAdminPath 
   // with nothing linking to them, and the views that had no data behind them
   // rendered an apology.
   let allowed = [
-    'dashboard', 'account', 'plans', 'payments',
+    'dashboard', 'studio', 'account', 'plans', 'payments',
     'tokens', 'models', 'templates', 'decisions', 'providers', 'requests', 'integration', 'docs',
     'profile', 'security',
   ];

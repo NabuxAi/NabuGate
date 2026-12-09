@@ -126,6 +126,11 @@ type Token struct {
 	Owner          string   `json:"owner,omitempty"`
 	Providers      []string `json:"providers,omitempty"`
 
+	Workspace        string  `json:"workspace,omitempty"`
+	StudioTeamID     string  `json:"studio_team_id,omitempty"`
+	DailyBudgetUSD   float64 `json:"daily_budget_usd,omitempty"`
+	MonthlyBudgetUSD float64 `json:"monthly_budget_usd,omitempty"`
+
 	Disabled  bool      `json:"disabled"`
 	CreatedAt time.Time `json:"created_at"`
 	LastUsed  time.Time `json:"last_used,omitempty"`
@@ -250,9 +255,15 @@ type state struct {
 	// where their credit went, which per-key totals alone cannot answer.
 	OwnerByModel map[string]map[string]Counters `json:"owner_by_model,omitempty"`
 	OwnerByDay   map[string]map[string]Counters `json:"owner_by_day,omitempty"`
-	Sessions     map[string]time.Time           `json:"sessions"`
-	UserSessions map[string]SessionInfo         `json:"user_sessions"`
-	Users        map[string]*User               `json:"users,omitempty"` // token hash -> expiry
+	// Indexed by token hash, not display name: a deleted name can never pass
+	// private usage or budget history to a new owner.
+	ProjectBudgetDays  map[string]map[string]float64 `json:"project_budget_days,omitempty"`
+	ProjectBudgetSince string                        `json:"project_budget_since,omitempty"`
+	StudioTeams        []StudioTeam                  `json:"studio_teams,omitempty"`
+	StudioListings     []StudioListing               `json:"studio_listings,omitempty"`
+	Sessions           map[string]time.Time          `json:"sessions"`
+	UserSessions       map[string]SessionInfo        `json:"user_sessions"`
+	Users              map[string]*User              `json:"users,omitempty"` // token hash -> expiry
 	// ProviderRequests are asks to spend the gateway's own upstream credential.
 	// See provideraccess.go — a grant is additive and never removes access.
 	ProviderRequests []ProviderRequest `json:"provider_requests,omitempty"`
@@ -289,6 +300,7 @@ func Open(path string) (*Store, error) {
 		UserSessions: map[string]SessionInfo{},
 		Users:        map[string]*User{},
 	}}
+	s.st.ProjectBudgetSince = time.Now().UTC().Format("2006-01-02")
 	if err := lockStateFile(path); err != nil {
 		return nil, err
 	}
@@ -854,6 +866,7 @@ func (s *Store) DeleteTokenForOwner(owner, name string) error {
 			// "this key is somebody else's", which is a fact worth not giving.
 			return ErrTokenNotFound
 		}
+		delete(s.st.ProjectBudgetDays, t.Hash)
 		s.st.Tokens = append(s.st.Tokens[:i], s.st.Tokens[i+1:]...)
 		return s.save()
 	}
@@ -919,6 +932,7 @@ func (s *Store) DeleteToken(name string) error {
 	defer s.mu.Unlock()
 	for i := range s.st.Tokens {
 		if strings.EqualFold(s.st.Tokens[i].Name, name) {
+			delete(s.st.ProjectBudgetDays, s.st.Tokens[i].Hash)
 			s.st.Tokens = append(s.st.Tokens[:i], s.st.Tokens[i+1:]...)
 			return s.save()
 		}
@@ -969,6 +983,7 @@ func (s *Store) RecordUsage(project, prov, model string, e UsageEntry) {
 	// insensitively); an exact compare here would let a key named with a
 	// different case than its usage record run unmetered.
 	exhausted := false
+	budgetReached := false
 	for i := range s.st.Tokens {
 		t := &s.st.Tokens[i]
 		if !strings.EqualFold(t.Name, project) {
@@ -976,6 +991,7 @@ func (s *Store) RecordUsage(project, prov, model string, e UsageEntry) {
 		}
 		t.LastUsed = time.Now().UTC()
 		if t.Owner != "" {
+			budgetReached = s.recordProjectBudgetLocked(*t, cost, t.LastUsed)
 			s.recordOwnerLocked(strings.ToLower(t.Owner), model, e)
 			if u, ok := s.st.Users[strings.ToLower(t.Owner)]; ok {
 				before := u.Balance
@@ -990,9 +1006,9 @@ func (s *Store) RecordUsage(project, prov, model string, e UsageEntry) {
 	// dominate a cheap completion. The one debit worth paying for is the one
 	// that empties the account: lose it to a crash and the next boot serves the
 	// customer again on money already spent.
-	if exhausted {
+	if exhausted || budgetReached {
 		if err := s.save(); err != nil {
-			log.Printf("adminstore: persist exhausted balance for %s: %v", project, err)
+			log.Printf("adminstore: persist exhausted balance or project budget for %s: %v", project, err)
 		}
 	}
 }

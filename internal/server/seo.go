@@ -300,7 +300,7 @@ func sitemapXML(r *http.Request) string {
 // /<view> path. They answer with the shell, never indexed. The list mirrors
 // web/src/nav.js; TestConsoleViewsMatchTheSidebar keeps the two in step.
 var consoleViews = map[string]bool{
-	"dashboard": true, "account": true, "plans": true, "payments": true,
+	"dashboard": true, "studio": true, "account": true, "plans": true, "payments": true,
 	"tokens": true, "providers": true, "models": true, "decisions": true,
 	"requests": true, "integration": true, "profile": true, "security": true,
 	"usage": true, "qwen-monitor": true, "users": true, "provider-requests": true, "agents": true,

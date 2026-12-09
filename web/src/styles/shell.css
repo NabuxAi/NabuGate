@@ -700,3 +700,23 @@ html[lang="en"] .tbl thead th { text-transform: uppercase; letter-spacing: 0.05e
 .account-table-scroll > .tbl td:not(.cell-wrap) {
   white-space: nowrap;
 }
+
+/* Studio uses the console's own surfaces, type, spacing and RTL direction. */
+.studio-tabs,.studio-actions,.studio-metrics { display:flex; flex-wrap:wrap; align-items:center; gap:9px; min-width:0; }
+.studio-tabs { padding-bottom:4px; }
+.studio-tabs .btn,.studio-actions .btn { white-space:normal; min-width:0; max-width:100%; text-align:center; }
+.studio-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:14px; min-width:0; }
+.studio-grid > *, .studio-form > *, .studio-step > * { min-width:0; }
+.studio-form,.studio-step { display:flex; flex-direction:column; gap:13px; }
+.studio-form label:not(.studio-import),.studio-step label { display:flex; flex-direction:column; gap:6px; font-weight:600; font-size:13px; }
+.studio-form .input,.studio-step .input { width:100%; min-width:0; box-sizing:border-box; }
+.studio-form .studio-key { flex:1 1 220px; width:auto; }
+.studio-step { border:1px solid var(--ng-border); border-radius:12px; padding:13px; }
+.studio-output { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:13px; line-height:1.85; color:var(--ng-text); background:var(--ng-surface-soft); border:1px solid var(--ng-border); padding:14px; border-radius:10px; max-height:480px; overflow:auto; }
+.studio-result { display:flex; flex-direction:column; gap:10px; }
+.studio-result h3,.studio-upstream { overflow-wrap:anywhere; }
+.studio-metrics { color:var(--ng-muted); font-size:12px; gap:12px; }
+.studio-metrics b { color:var(--ng-heading); }
+.studio-import { position:relative; cursor:pointer; }
+.studio-import input { position:absolute; opacity:0; width:100%; height:100%; inset:0; cursor:pointer; }
+@media(max-width:720px) { .studio-grid { grid-template-columns:minmax(0,1fr); } .studio-tabs .btn { flex:1 1 auto; } }

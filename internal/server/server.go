@@ -1760,6 +1760,14 @@ func (s *Server) authWithLimit(limit int64, next http.HandlerFunc) http.HandlerF
 					writeError(w, http.StatusForbidden, "the account this key belongs to no longer exists")
 					return
 				}
+				// Budgets are admission thresholds on recorded gateway spend.
+				// Read-only discovery remains available when a threshold is reached.
+				if t.Owner != "" && r.Method == http.MethodPost && s.admin.ProjectBudgetReached(t.Hash, time.Now().UTC()) {
+					s.admin.RecordDenied(t.Name)
+					s.requests.Add(adminstore.RequestEntry{Project: t.Name, Denied: true, Reason: "project budget reached"})
+					writeError(w, http.StatusPaymentRequired, "project budget reached: review the daily or monthly budget in Studio")
+					return
+				}
 				if t.Owner != "" {
 					if u := s.admin.GetUser(t.Owner); u != nil {
 						if u.Balance <= 0 {

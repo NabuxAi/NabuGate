@@ -371,6 +371,10 @@ Operator guide, including every log line and what to tell a customer:
 [`docs/getting-started.md`](docs/getting-started.md), and the public page at
 `/docs`.
 
+## AI Studio
+
+The signed-in AI Studio provides project-key chat/comparison, budget thresholds, shared workspace reporting, sequential workflows, document processing and a reviewed community template catalog. See [AI Studio](docs/ai-studio.md) for scope, limits and usage.
+
 ## Running it
 
 ```bash
