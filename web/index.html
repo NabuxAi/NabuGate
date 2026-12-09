@@ -21,6 +21,9 @@
           l = /^[a-z]{2}$/i.test(q || '') ? q.toLowerCase() : (m ? m[1] : localStorage.getItem('nabugate_lang'));
           t = localStorage.getItem('theme');
         } catch (e) {}
+        // Persian is read on gate.nabuxai.ir only; the .com host is English
+        // unless another language is chosen (src/i18n/index.jsx).
+        if (l === 'fa' && /^gate\.nabuxai\.com$/i.test(location.hostname || '')) l = null;
         if (!/^[a-z]{2}$/.test(l || '')) {
           l = /\.ir$/i.test(location.hostname || '') ? 'fa' : 'en';
         }

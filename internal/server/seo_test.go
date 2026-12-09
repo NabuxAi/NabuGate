@@ -101,6 +101,42 @@ func TestPublicPagesCarryTheirOwnHead(t *testing.T) {
 	}
 }
 
+// Persian is served on gate.nabuxai.ir only: a Persian page asked of .com moves
+// to the same page on .ir, while .ir and a self-hosted host serve it in place.
+func TestPersianLivesOnTheIranianHost(t *testing.T) {
+	site := seoSite(t)
+	moves := map[string]string{
+		"/fa":                        "https://gate.nabuxai.ir/",
+		"/fa/":                       "https://gate.nabuxai.ir/",
+		"/fa/docs":                   "https://gate.nabuxai.ir/docs",
+		"/?lang=fa":                  "https://gate.nabuxai.ir/",
+		"/docs?lang=fa&utm_source=x": "https://gate.nabuxai.ir/docs?utm_source=x",
+	}
+	for p, want := range moves {
+		resp, _ := get(t, site, p, on("gate.nabuxai.com"))
+		if resp.StatusCode != http.StatusMovedPermanently || resp.Header.Get("Location") != want {
+			t.Fatalf("gate.nabuxai.com%s = %d → %q, want 301 → %q", p, resp.StatusCode, resp.Header.Get("Location"), want)
+		}
+	}
+	for _, c := range []struct{ host, path string }{
+		{"gate.nabuxai.ir", "/fa"},
+		{"gate.nabuxai.ir", "/?lang=fa"},
+		{"", "/fa"}, // self-hosted: the request's own host
+	} {
+		headers := on(c.host)
+		if c.host == "" {
+			headers = nil
+		}
+		resp, body := get(t, site, c.path, headers)
+		if resp.StatusCode != http.StatusOK || !strings.Contains(body, `<html lang="fa" dir="rtl"`) {
+			t.Fatalf("%s%s = %d, want the Persian page in place", c.host, c.path, resp.StatusCode)
+		}
+	}
+	if resp, body := get(t, site, "/", on("gate.nabuxai.com")); resp.StatusCode != http.StatusOK || !strings.Contains(body, `<html lang="en" dir="ltr"`) {
+		t.Fatalf("gate.nabuxai.com/ = %d, want the English page", resp.StatusCode)
+	}
+}
+
 // The structured data is valid JSON and names the product.
 func TestPublicPageStructuredData(t *testing.T) {
 	_, body := get(t, seoSite(t), "/en", on("gate.nabuxai.com"))
