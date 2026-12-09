@@ -362,26 +362,6 @@ claude` },
   ];
 }
 
-// Sections fade up as they scroll into view. Everything is visible without
-// JS or under reduced motion; the class only adds the entrance.
-function useReveal() {
-  useEffect(() => {
-    const els = [...document.querySelectorAll('.lp-reveal')];
-    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      els.forEach((el) => el.classList.add('in'));
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      }),
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-}
-
 function Section({ id, eyebrow, title, sub, children, className = '' }) {
   return (
     <section id={id} className={'lp-section ' + className}>
@@ -408,7 +388,6 @@ export default function Landing({ signedIn = false }) {
   const [tab, setTab] = useState('curl');
   const [scrolled, setScrolled] = useState(false);
   const heroRef = useRef(null);
-  useReveal();
 
   useEffect(() => {
     api.publicModels().then((names) => setModels(Array.isArray(names) ? names : [])).catch(() => {});

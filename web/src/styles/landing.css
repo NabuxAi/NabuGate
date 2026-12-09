@@ -462,18 +462,9 @@ html[lang="en"] .lp-card p { line-height: 1.65; }
 .lp-footer-bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--lp-line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--lp-muted); }
 .lp-footer-controls { display: flex; gap: 8px; align-items: center; }
 
-/* Reveal on scroll */
-.lp-reveal { opacity: 0; transform: translateY(18px); transition: opacity 700ms var(--ng-ease), transform 700ms var(--ng-ease); }
-.lp-reveal.in { opacity: 1; transform: none; }
-.lp-hero .lp-reveal:nth-child(2) { transition-delay: 60ms; }
-.lp-hero .lp-reveal:nth-child(3) { transition-delay: 120ms; }
-.lp-hero .lp-reveal:nth-child(4) { transition-delay: 180ms; }
-.lp-hero .lp-reveal:nth-child(5) { transition-delay: 240ms; }
-.lp-hero-visual.lp-reveal { transition-delay: 200ms; }
-/* The hero is on screen at load. It still rises into place, but is never
-   invisible: a fade kept the headline and lead "unpainted" for most of a second
-   after they were rendered, which is exactly what LCP measures. */
-.lp-hero .lp-reveal { opacity: 1; }
+/* Content must be readable on initial render, even when the browser never
+   delivers an intersection callback. Decorative motion is independent. */
+.lp-reveal { opacity: 1; transform: none; }
 
 /* ---- Responsive ---- */
 @media (max-width: 1024px) {
@@ -633,4 +624,19 @@ html[lang="en"] .lp-card p { line-height: 1.65; }
   .lp-iran-wrap { padding-top: 32px; }
   .lp-iran-card { padding: 24px 18px; border-radius: 20px; }
   .lp-iran-actions .lp-btn { flex: 1 1 100%; white-space: normal; text-align: center; }
+}
+
+/* Keep intrinsically wide cards and long API labels inside mobile columns. */
+@media (max-width: 640px) {
+  .lp-container, .lp-hero-in, .lp-hero-copy, .lp-hero-visual,
+  .lp-bento > *, .lp-plans > *, .lp-iran-card > *, .lp-dev > * {
+    min-width: 0;
+  }
+  .lp-lead, .lp-card, .lp-step, .lp-iran-copy, .lp-faq-body {
+    overflow-wrap: anywhere;
+  }
+  .lp-hero-cta .lp-btn, .lp-cta-btns .lp-btn, .lp-iran-actions .lp-btn {
+    min-width: 0; white-space: normal; text-align: center;
+  }
+  .lp-dev pre, .lp-iran-visual pre { max-width: 100%; overflow-x: auto; }
 }

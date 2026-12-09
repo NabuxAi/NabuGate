@@ -108,7 +108,7 @@ export default function Localization(){
    {notice&&<p role="status" className={notice.key==='failed'||notice.key==='invalid'?'banner-error':'muted'}>{t(notice.key,notice.vars)}</p>}
    {loading||!manifest?<p>{t('loading')}</p>:visible.length===0?<p className="muted">{t('empty')}</p>:visible.slice(current*PAGE_SIZE,(current+1)*PAGE_SIZE).map(item=>
     <div key={item.text} style={{borderTop:'1px solid var(--ng-border)',padding:'14px 0'}}>
-     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
+     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(220px,100%),1fr))',gap:12}}>
       <div><small className="muted">{t('source')}</small><div dir="ltr" style={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{item.text}</div><small className="muted" dir="ltr">{item.files?.join(' · ')}</small></div>
       <label><small className="muted">{t('translation')}</small><textarea className="input" aria-label={t('edit')} dir={LANGS[lang].dir} lang={lang} style={{width:'100%',minHeight:78,resize:'vertical'}} value={value(item.text)} placeholder={t('fallback')} disabled={busy} onChange={e=>edit(item.text,e.target.value)}/>{own(published,item.text)||own(draft,item.text)?<button className="btn btn-sm btn-ghost" disabled={busy} onClick={()=>edit(item.text,null)}>{t('reset')}</button>:null}</label>
      </div>
