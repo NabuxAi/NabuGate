@@ -5,7 +5,7 @@ import * as api from '../api.js';
 import { usd, toman, fmtInt, fmtNum, fmtDate, useT, useI18n } from '../i18n/index.jsx';
 import { planText } from '../i18n/planText.js';
 import { usePayment, MIN_USD, MAX_USD } from '../components/usePayment.js';
-import { PayError, SettleBanners, PaymentsDisabled, GatewayPicker, BankRateNote, TomanOf, newIdempotencyKey } from '../components/PaymentNotices.jsx';
+import { PayError, SettleBanners, PaymentsDisabled, GatewayPicker, BankRateNote, TomanOf, tomanRate, newIdempotencyKey } from '../components/PaymentNotices.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import Icon from '../components/Icon.jsx';
 
@@ -159,7 +159,7 @@ const T = {
     step1t: 'Pick an amount',
     step1b: 'One of the packs or a custom amount. The invoice is issued in your account’s name.',
     step2t: 'Go to the bank gateway',
-    step2b: 'The amount is shown in toman at the day’s rate. You enter your card there; this console never sees any card details.',
+    step2b: 'You enter your card on the payment page; this console never sees any card details.',
     step3t: 'Return and confirmation',
     step3b: 'You land back on “Account & usage”. The console asks the gateway itself whether the money arrived, then credits your balance.',
     step4t: 'Usage',
@@ -173,7 +173,7 @@ const T = {
     faq3q: 'Error “The payment gateway did not return a checkout URL.”',
     faq3a: "The payment bridge couldn’t create an invoice; usually the bank gateway is temporarily unavailable. Try again in a few minutes. If it keeps happening, an admin should check the gateway logs for {bridgeError}.",
     faq4q: 'Why are amounts in dollars?',
-    faq4a: 'The gateway prices models in dollars, and your balance is kept in the same unit so one number never means two things in two places. The bank gateway shows the toman equivalent at the moment of payment.',
+    faq4a: 'The gateway prices models in dollars, and your balance is kept in the same unit so one number never means two things in two places.',
     faq5q: 'My key returns a 402 error',
     faq5a: "It means your balance has hit zero. Top up any amount and the key works again instantly; no need to create a new one. So it never catches you off guard, responses carry the {warningHeader} header once your balance drops below $1.",
     footer: 'All amounts are in US dollars (USD). Credit cannot be withdrawn as cash or transferred between accounts. NabuGate adds no fees of its own; any gateway fee is shown on the bank’s page.',
@@ -235,7 +235,7 @@ const T = {
     step1t: "اختر المبلغ",
     step1b: "اختر إحدى الباقات أو مبلغاً مخصصاً. تصدر الفاتورة باسم حسابك.",
     step2t: "انتقل إلى بوابة الدفع البنكية",
-    step2b: "يظهر المبلغ بالتومان حسب سعر اليوم. تدخل بيانات البطاقة هناك؛ لا تطلع هذه اللوحة على بيانات بطاقتك.",
+    step2b: "تدخل بيانات البطاقة في صفحة الدفع؛ لا تطلع هذه اللوحة على بيانات بطاقتك.",
     step3t: "العودة والتأكيد",
     step3b: "تعود إلى الحساب والاستخدام. تتحقق اللوحة من استلام المبلغ لدى بوابة الدفع ثم تضيف الرصيد.",
     step4t: "الاستخدام",
@@ -247,7 +247,7 @@ const T = {
     faq2a: "لا تعتمد اللوحة على عنوان العودة بل تتحقق من بوابة الدفع مباشرة. سجّل الدخول وافتح المدفوعات. إذا ظلت الحالة معلقة، أرسل معرف الفاتورة للدعم.",
     faq3q: "خطأ: لم تُرجع بوابة الدفع رابط المتابعة",
     faq4q: "لماذا المبالغ بالدولار؟",
-    faq4a: "تسعّر البوابة النماذج بالدولار وتحتفظ بالرصيد بالوحدة نفسها. تعرض بوابة الدفع المقابل بالتومان عند الدفع.",
+    faq4a: "تسعّر البوابة النماذج بالدولار وتحتفظ بالرصيد بالوحدة نفسها.",
     faq5q: "يعيد مفتاحي خطأ 402",
     footer: "جميع المبالغ بالدولار الأمريكي (USD). لا يمكن سحب الرصيد نقداً أو نقله بين الحسابات. لا تضيف NabuGate أي رسوم؛ وتظهر رسوم بوابة الدفع، إن وجدت، على صفحة البنك.",
     step4b: "يُخصم سعر النموذج الفعلي من رصيدك لكل طلب. تعرض ترويسة {balanceHeader} الرصيد المتبقي في كل استجابة.",
@@ -333,11 +333,12 @@ export default function Plans() {
   // one that waits a moment.
   const enabled = status?.payments_enabled === true;
   const gateways = status?.payment_gateways;
-  // Toman per dollar from the payment bridge; only present on a .ir host.
-  const rate = status?.usd_toman;
-  // What a pay button says it charges: toman on a .ir host (the bank charges
-  // toman there), dollars otherwise.
-  const charge = (u) => (Number(rate) > 0 ? toman(Number(u) * Number(rate)) : usd(u));
+  // Toman per dollar from the payment bridge: only present on a .ir host, and
+  // only ever shown in Persian.
+  const rate = tomanRate(status?.usd_toman, lang);
+  // What a pay button says it charges: toman to a Persian payer on a .ir host
+  // (the bank charges toman there), dollars otherwise.
+  const charge = (u) => (rate > 0 ? toman(Number(u) * rate) : usd(u));
 
   const buy = (id, amount) => {
     setSelected(id);

@@ -66,9 +66,7 @@ const T = {
     disabled: "The payment gateway is not enabled on this deployment. Payment buttons won’t work until an admin sets {urlEnv} and {secretEnv}. Contact support for a manual top-up.",
     gateway: 'Payment gateway',
     chooseLater: 'Let me choose at the payment page',
-    bankRate: 'The bank charges the toman equivalent at the day’s rate; this dollar amount is what lands in your wallet.',
-    tomanDue: "You pay {toman} (today’s gateway rate: {rate} per dollar). {usd} lands in your wallet.",
-    tomanRate: 'Amounts are paid in toman at today’s gateway rate: {rate} per dollar.',
+    bankRate: 'This dollar amount is what lands in your wallet.',
   },
   ar: {
     payments_disabled: "الدفع الإلكتروني غير مفعل. تواصل مع الدعم لشحن الرصيد يدوياً.",
@@ -89,13 +87,11 @@ const T = {
     subscribed: "تم تفعيل اشتراك «{name}» حتى {date}.",
     gateway: "بوابة الدفع",
     chooseLater: "سأختار في صفحة الدفع",
-    bankRate: "يخصم البنك المقابل بالتومان حسب سعر اليوم، ويضاف هذا المبلغ بالدولار إلى محفظتك.",
-    tomanRate: "تُدفع المبالغ بالتومان حسب سعر اليوم في البوابة: {rate} لكل دولار.",
+    bankRate: "يضاف هذا المبلغ بالدولار إلى محفظتك.",
     stillPending: "عدد المدفوعات التي تنتظر التأكيد: {n}. قد يستغرق الأمر دقائق. يتم التحقق عند فتح الصفحة وإضافة الرصيد مرة واحدة عند التأكيد.",
     failed: "عدد المدفوعات الفاشلة أو الملغاة: {n}. لم يُضف شيء إلى الرصيد. إذا خُصم المبلغ، يعيده البنك خلال 72 ساعة.",
     underpaid: "المبلغ المدفوع أقل من الفاتورة. لم يضف تلقائياً. أرسل معرف الفاتورة {ids} إلى الدعم للمراجعة.",
     disabled: "بوابة الدفع غير مفعلة. يجب على المسؤول ضبط {urlEnv} و{secretEnv}. تواصل مع الدعم للشحن اليدوي.",
-    tomanDue: "تدفع {toman} (سعر اليوم: {rate} لكل دولار). يضاف {usd} إلى محفظتك.",
   },
 };
 
@@ -257,13 +253,22 @@ export function GatewayPicker({ gateways, value, onChange }) {
 }
 
 /*
- * Under a pay button. With a rate from the bridge (usd_toman, only sent to a
- * payer on a .ir host) it says the toman the payer will be charged; without
- * one, that the bank converts at the day's rate.
+ * Toman per dollar, for a Persian reader only. The bridge sends usd_toman to a
+ * payer on a .ir host, but no other language ever names the toman: those
+ * screens speak in dollars alone.
+ */
+export function tomanRate(rate, lang = getLang()) {
+  const r = Number(rate);
+  return lang === 'fa' && r > 0 ? r : 0;
+}
+
+/*
+ * Under a pay button. With a rate (see tomanRate) it says the toman the payer
+ * will be charged; without one, that the dollar amount is what is credited.
  */
 export function BankRateNote({ usd: amount, rate } = {}) {
   const t = useT(T);
-  const r = Number(rate);
+  const r = tomanRate(rate);
   if (r > 0) {
     const n = Number(amount);
     if (n > 0) {
@@ -274,9 +279,9 @@ export function BankRateNote({ usd: amount, rate } = {}) {
   return <p className="muted pay-note">{t('bankRate')}</p>;
 }
 
-/* "≈ 1,448,490 toman" beside a dollar figure, when the bridge gave a rate. */
+/* "≈ ۱٬۴۴۸٬۴۹۰ تومان" beside a dollar figure, for a Persian reader with a rate. */
 export function TomanOf({ usd: amount, rate }) {
-  const r = Number(rate);
+  const r = tomanRate(rate);
   const n = Number(amount);
   if (!(r > 0) || !(n > 0)) return null;
   return <small className="toman-of" dir="rtl">≈ {toman(n * r)}</small>;

@@ -231,7 +231,7 @@ var catalogue = map[string]Vendor{
 	},
 	"parspack": {
 		Label: "پارس‌پک", Blurb: "میزبانِ ایرانی با مدل‌های OpenAI و متن‌باز. ریالی، بدون تحریم.",
-		LabelEn: "ParsPack", BlurbEn: "Iranian host with OpenAI and open-source models. Billed in rials, no sanctions.",
+		LabelEn: "ParsPack", BlurbEn: "Host with OpenAI and open-source models.",
 		Capabilities: []string{CapChat, CapTranscribe, CapEmbed}, Iran: true,
 		Site: "https://parspack.com", KeysURL: "https://console.parspack.com",
 		Color: "#0F62FE",
@@ -239,7 +239,7 @@ var catalogue = map[string]Vendor{
 	},
 	"avalai": {
 		Label: "AvalAI", Blurb: "دسترسیِ ایرانی به مدل‌های جهانی با پرداخت ریالی.",
-		BlurbEn:      "Iranian access to global models, paid in rials.",
+		BlurbEn:      "Access to global models through one account.",
 		Capabilities: []string{CapChat, CapImage, CapTranscribe, CapEmbed}, Iran: true,
 		Site: "https://avalai.ir", KeysURL: "https://avalai.ir/panel",
 		Color: "#00A4A6",
@@ -247,7 +247,7 @@ var catalogue = map[string]Vendor{
 	},
 	"gapgpt": {
 		Label: "GapGPT", Blurb: "درگاهِ ایرانیِ چندمدلی، سازگار با OpenAI.",
-		BlurbEn:      "Iranian multi-model gateway, OpenAI-compatible.",
+		BlurbEn:      "Multi-model gateway, OpenAI-compatible.",
 		Capabilities: []string{CapChat, CapImage, CapTranscribe}, Iran: true,
 		Site: "https://gapgpt.app", KeysURL: "https://gapgpt.app/panel",
 		Color: "#7C3AED",
@@ -263,7 +263,7 @@ var catalogue = map[string]Vendor{
 	},
 	"dahl": {
 		Label: "دال", Blurb: "درگاهِ ایرانیِ مدل‌های زبانی.",
-		LabelEn: "Dahl", BlurbEn: "Iranian gateway for language models.",
+		LabelEn: "Dahl", BlurbEn: "Gateway for language models.",
 		Capabilities: []string{CapChat}, Iran: true,
 		Site: "https://dahl.ai", Color: "#111827",
 		Icon: "M4 4h6.6a8 8 0 0 1 0 16H4V4Zm3.6 3.4v9.2h2.8a4.6 4.6 0 0 0 0-9.2H7.6Z",
