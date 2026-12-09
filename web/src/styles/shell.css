@@ -644,3 +644,38 @@ html[lang="en"] .tbl thead th { text-transform: uppercase; letter-spacing: 0.05e
   .auth-phone-country { min-width: 88px; }
   .auth-phone-code { gap: 4px; padding: 0 5px; font-size: 13px; }
 }
+
+/* Onboarding is portalled outside the animated view. The welcome and its
+   actions must fit in the visible viewport, not the full dashboard height. */
+.modal-backdrop.onboard-backdrop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  overscroll-behavior: contain;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.modal-backdrop.onboard-backdrop > .onboard {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  width: min(500px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  border-radius: 20px;
+}
+.onboard-backdrop .onboard-bar, .onboard-backdrop .onboard-foot { flex-shrink: 0; }
+.onboard-backdrop .onboard-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.onboard-backdrop .onboard-foot { gap: 8px; }
+.onboard-backdrop .onboard-foot > div:last-child { min-width: 0; flex-wrap: wrap; }
+.onboard-backdrop .onboard-foot .btn { white-space: normal; min-width: 0; }
+@media (max-width: 720px), (max-height: 520px) {
+  .onboard-backdrop .onboard-body { padding: 18px 16px 10px; }
+  .onboard-backdrop .onboard-icon { width: 52px; height: 52px; margin-bottom: 12px; }
+  .onboard-backdrop .onboard-body h2 { font-size: 18px; }
+  .onboard-backdrop .onboard-foot { padding: 10px 16px 16px; }
+}
