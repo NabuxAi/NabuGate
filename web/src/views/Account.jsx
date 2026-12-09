@@ -209,23 +209,25 @@ export default function Account() {
           ) : projects.length === 0 ? (
             <EmptyState icon={<Icon name="activity" size={22} />} title={t('emptyTitle')} hint={t('emptyHint')} />
           ) : (
-            <table className="tbl" style={{ margin: 0 }}>
-              <thead>
-                <tr><th>{t('colKey')}</th><th>{t('colRequests')}</th><th>{t('colIn')}</th><th>{t('colOut')}</th><th>{t('colDenied')}</th><th>{t('colCost')}</th></tr>
-              </thead>
-              <tbody className="stagger">
-                {projects.map(([name, c]) => (
-                  <tr key={name}>
-                    <td className="mono" dir="ltr">{name}</td>
-                    <td>{fmtInt(c.requests)}</td>
-                    <td>{fmtInt(c.prompt_tokens)}</td>
-                    <td>{fmtInt(c.completion_tokens)}</td>
-                    <td>{c.denied ? <span className="badge badge-fail">{fmtInt(c.denied)}</span> : <span className="muted">{fmtInt(0)}</span>}</td>
-                    <td className="ltr" style={{ fontWeight: 700 }}>{usd(c.cost_usd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ng-table-scroll account-table-scroll">
+              <table className="tbl" style={{ margin: 0 }}>
+                <thead>
+                  <tr><th>{t('colKey')}</th><th>{t('colRequests')}</th><th>{t('colIn')}</th><th>{t('colOut')}</th><th>{t('colDenied')}</th><th>{t('colCost')}</th></tr>
+                </thead>
+                <tbody className="stagger">
+                  {projects.map(([name, c]) => (
+                    <tr key={name}>
+                      <td className="mono" dir="ltr">{name}</td>
+                      <td>{fmtInt(c.requests)}</td>
+                      <td>{fmtInt(c.prompt_tokens)}</td>
+                      <td>{fmtInt(c.completion_tokens)}</td>
+                      <td>{c.denied ? <span className="badge badge-fail">{fmtInt(c.denied)}</span> : <span className="muted">{fmtInt(0)}</span>}</td>
+                      <td className="ltr" style={{ fontWeight: 700 }}>{usd(c.cost_usd)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
@@ -267,22 +269,24 @@ export default function Account() {
           ) : models.length === 0 ? (
             <EmptyState icon={<Icon name="cpu" size={22} />} title={t('emptyTitle')} hint={t('emptyHint')} />
           ) : (
-            <table className="tbl" style={{ margin: 0 }}>
-              <thead>
-                <tr><th>{t('colModel')}</th><th>{t('colRequests')}</th><th>{t('colIn')}</th><th>{t('colOut')}</th><th>{t('colCost')}</th></tr>
-              </thead>
-              <tbody>
-                {models.map((m) => (
-                  <tr key={m.model}>
-                    <td className="mono cell-wrap" dir="ltr">{m.model}</td>
-                    <td>{fmtInt(m.requests)}</td>
-                    <td>{fmtInt(m.prompt_tokens)}</td>
-                    <td>{fmtInt(m.completion_tokens)}</td>
-                    <td className="ltr" style={{ fontWeight: 700 }}>{usd(m.cost_usd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ng-table-scroll account-table-scroll">
+              <table className="tbl" style={{ margin: 0 }}>
+                <thead>
+                  <tr><th>{t('colModel')}</th><th>{t('colRequests')}</th><th>{t('colIn')}</th><th>{t('colOut')}</th><th>{t('colCost')}</th></tr>
+                </thead>
+                <tbody>
+                  {models.map((m) => (
+                    <tr key={m.model}>
+                      <td className="mono cell-wrap" dir="ltr">{m.model}</td>
+                      <td>{fmtInt(m.requests)}</td>
+                      <td>{fmtInt(m.prompt_tokens)}</td>
+                      <td>{fmtInt(m.completion_tokens)}</td>
+                      <td className="ltr" style={{ fontWeight: 700 }}>{usd(m.cost_usd)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
