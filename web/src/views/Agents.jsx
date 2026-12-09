@@ -549,7 +549,7 @@ export default function Agents() {
                   onChange={(e) => setEditingAgent({ ...editingAgent, description: e.target.value })}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '16px', marginBottom: '20px' }}>
+              <div className="agent-detail-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '16px', marginBottom: '20px' }}>
                 <div>
                   <label className="label">{t('modelAlias')}</label>
                   <select

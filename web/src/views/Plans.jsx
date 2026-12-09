@@ -527,7 +527,7 @@ export default function Plans() {
         </div>
         <form
           onSubmit={(e) => { e.preventDefault(); if (customOk) buy('custom', Number(custom)); }}
-          style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
+          className="custom-topup" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
         >
           <input type="number" className="input" value={custom} onChange={(e) => setCustom(e.target.value)} min={MIN_USD} max={MAX_USD} step="1" style={{ width: 140 }} dir="ltr" />
           <span className="muted" style={{ fontSize: 13 }}>{t('dollars')}</span>
