@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import * as api from '../api.js';
-import { useT, fmtDigits } from '../i18n/index.jsx';
+import { useT, useI18n, fmtDigits } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
+import { defaultPhoneCountry, phoneCountries, normalizeRegistrationPhone, latinPhoneDigits } from '../phone.js';
 import { LangSwitch, Logo, ThemeToggle } from '../components/Brand.jsx';
 
 const T = {
@@ -55,15 +56,16 @@ const T = {
     firstName: 'نام',
     lastName: 'نام خانوادگی',
     mobile: 'شماره موبایل',
-    mobilePlaceholder: '۰۹۱۲ ۱۲۳ ۴۵۶۷',
-    mobileHint: 'موبایل ایران را با ۰۹ بزنید؛ شمارهٔ خارج از ایران را با کد کشور.',
+    mobilePlaceholder: 'شماره موبایل',
+    mobileHint: 'کشور را انتخاب کنید و شماره موبایل را بنویسید.',
+    phoneCountry: 'کشور و پیش‌شماره',
     submitRegister: 'ساخت حساب و ورود',
     ssoTitle: 'ورود با حساب نابو یا گوگل',
     ssoLead: 'این ایمیل با حساب نابو یا گوگل ساخته شده و رمز جداگانه ندارد. با یکی از دکمه‌های زیر وارد شوید.',
     change: 'تغییر',
     step: 'مرحلهٔ {n} از ۲',
     invalidName: 'نام و نام خانوادگی را وارد کنید.',
-    invalidMobile: 'شمارهٔ موبایل درست نیست؛ مثلاً ۰۹۱۲۱۲۳۴۵۶۷.',
+    invalidMobile: 'شمارهٔ موبایل برای کشور انتخاب‌شده معتبر نیست.',
     accountExists: 'با این ایمیل از قبل حساب هست؛ رمز را بزنید و وارد شوید.',
     ssoFailedLong: 'ورود با حساب نابو یا گوگل کامل نشد. دوباره امتحان کنید، یا با ایمیل و رمز وارد شوید.',
   },
@@ -117,8 +119,9 @@ const T = {
     firstName: 'First name',
     lastName: 'Last name',
     mobile: 'Mobile number',
-    mobilePlaceholder: '+1 415 555 0100',
-    mobileHint: 'An Iranian mobile starts with 09; any other number needs its country code (like +44).',
+    mobilePlaceholder: 'Mobile number',
+    mobileHint: 'Choose your country and enter your mobile number.',
+    phoneCountry: 'Country and calling code',
     submitRegister: 'Create account and sign in',
     ssoTitle: 'Sign in with Nabu or Google',
     ssoLead: 'This email was set up with a Nabu or Google account and has no separate password. Use one of the buttons below.',
@@ -145,6 +148,7 @@ const GOOGLE = (
  */
 export default function SignIn({ needsSetup, onAuthenticated }) {
   const t = useT(T);
+  const { lang } = useI18n();
   const isPanel = window.location.pathname.startsWith('/panel');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -152,6 +156,18 @@ export default function SignIn({ needsSetup, onAuthenticated }) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [mobile, setMobile] = useState('');
+  const [mobileCountry, setMobileCountry] = useState(() => defaultPhoneCountry(window.location.hostname, navigator.languages || [navigator.language]));
+  const countries = useMemo(() => phoneCountries(lang), [lang]);
+  const selectedCountry = countries.find(c => c.iso === mobileCountry);
+  const normalizeMobileOnBlur = () => {
+    const typed = latinPhoneDigits(mobile).trim();
+    if (!typed.startsWith('+') && !typed.startsWith('00')) return;
+    const parsed = normalizeRegistrationPhone(typed, mobileCountry);
+    if (parsed) {
+      setMobileCountry(parsed.country);
+      setMobile(parsed.national);
+    }
+  };
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   // 'setup' creates the first administrator and 'continue' is the admin
@@ -216,6 +232,11 @@ export default function SignIn({ needsSetup, onAuthenticated }) {
       setError({ key: 'invalidName' });
       return;
     }
+    const normalizedMobile = mode === 'register' ? normalizeRegistrationPhone(mobile, mobileCountry) : null;
+    if (mode === 'register' && !normalizedMobile) {
+      setError({ key: 'invalidMobile' });
+      return;
+    }
     setBusy(true);
     try {
       if (mode === 'setup') {
@@ -227,7 +248,7 @@ export default function SignIn({ needsSetup, onAuthenticated }) {
         setMode(res.state === 'none' ? 'register' : res.state === 'sso' ? 'sso' : 'password');
         return;
       } else if (mode === 'register') {
-        await api.register({ email: username.trim(), firstName, lastName, mobile, password });
+        await api.register({ email: username.trim(), firstName, lastName, mobile: normalizedMobile.e164, password });
       } else if (mode === 'password') {
         await api.login(username.trim(), password);
       } else {
@@ -347,21 +368,41 @@ export default function SignIn({ needsSetup, onAuthenticated }) {
                   <input className="input" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" maxLength={60} required />
                 </label>
               </div>
-              <label className="field">
-                <span>{t('mobile')}</span>
-                <input
-                  className="input"
-                  type="tel"
-                  inputMode="tel"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
-                  autoComplete="tel"
-                  placeholder={t('mobilePlaceholder')}
-                  dir="ltr"
-                  required
-                />
+              <div className="field auth-phone-field">
+                <label htmlFor="signup-mobile">{t('mobile')}</label>
+                <div className="auth-phone-group" dir="ltr">
+                  <div className="auth-phone-country">
+                    <span aria-hidden="true" className="auth-phone-code">
+                      <span className="auth-phone-flag">{selectedCountry?.flag}</span>
+                      <span>{selectedCountry?.dial}</span>
+                      <span className="auth-phone-chevron">⌄</span>
+                    </span>
+                    <select
+                      aria-label={t('phoneCountry')}
+                      value={mobileCountry}
+                      onChange={e => setMobileCountry(e.target.value)}
+                      autoComplete="tel-country-code"
+                    >
+                      {countries.map(c => <option key={c.iso} value={c.iso}>{c.flag} {c.name} ({c.dial})</option>)}
+                    </select>
+                  </div>
+                  <input
+                    id="signup-mobile"
+                    className="input"
+                    type="tel"
+                    inputMode="tel"
+                    value={mobile}
+                    onChange={e => setMobile(e.target.value)}
+                    onBlur={normalizeMobileOnBlur}
+                    autoComplete="tel-national"
+                    placeholder={t('mobilePlaceholder')}
+                    dir="ltr"
+                    maxLength={40}
+                    required
+                  />
+                </div>
                 <span className="hint">{t('mobileHint')}</span>
-              </label>
+              </div>
             </>
           )}
 
