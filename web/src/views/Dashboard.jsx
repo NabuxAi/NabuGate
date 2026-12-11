@@ -6,6 +6,7 @@ import { fmtInt, usd, useT } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import { Skeleton, SkeletonStats, SkeletonTable } from '../components/Skeleton.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 const T = {
   fa: {
@@ -285,7 +286,7 @@ export default function Dashboard() {
       </div>
 
       {showOnboarding && (
-        <div className="modal-backdrop" style={{ backdropFilter: 'blur(8px)' }}>
+        <ModalBackdrop style={{ backdropFilter: 'blur(8px)' }}>
           <div className="card fade-in onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title">
             <div className="onboard-bar" />
             <div className="onboard-body fade-in" key={onboardingStep}>
@@ -309,7 +310,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
     </Layout>
   );

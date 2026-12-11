@@ -7,6 +7,7 @@ import { usePayment, MIN_USD, MAX_USD } from '../components/usePayment.js';
 import { PayError, SettleBanners, PaymentsDisabled, GatewayPicker, BankRateNote, newIdempotencyKey } from '../components/PaymentNotices.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import Icon from '../components/Icon.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 /*
  * Buying credit.
@@ -476,7 +477,7 @@ export default function Plans() {
       </p>
 
       {confirm && (
-        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setConfirm(null); }}>
+        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setConfirm(null); }}>
           <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="switch-title">
             <h3 id="switch-title"><Icon name="alert" size={17} /> {t('confirmTitle')}</h3>
             <p style={{ lineHeight: 1.9, margin: 0 }}>
@@ -492,7 +493,7 @@ export default function Plans() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
     </Layout>
   );

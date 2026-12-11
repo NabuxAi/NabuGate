@@ -3,6 +3,7 @@ import Layout from '../components/Layout.jsx';
 import * as api from '../api.js';
 import { fmtInt, useT } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 const T = {
   fa: {
@@ -524,7 +525,7 @@ export default function Agents() {
 
       {/* EDIT AGENT MODAL */}
       {editingAgent && (
-        <div className="modal-backdrop">
+        <ModalBackdrop>
           <div className="card modal glass-card" style={{ maxWidth: '680px' }}>
             <h3 style={{ borderBottom: '1px solid var(--ng-border-faint)', paddingBottom: '16px', marginBottom: '20px' }}>
               {editingAgent.name ? t('editAgentTitle', { name: editingAgent.name }) : t('newAgentTitle')}
@@ -595,12 +596,12 @@ export default function Agents() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
 
       {/* EDIT FLOW MODAL */}
       {editingFlow && (
-        <div className="modal-backdrop">
+        <ModalBackdrop>
           <div className="card modal glass-card" style={{ maxWidth: '680px' }}>
             <h3 style={{ borderBottom: '1px solid var(--ng-border-faint)', paddingBottom: '16px', marginBottom: '20px' }}>
               {editingFlow.name ? t('editFlowTitle', { name: editingFlow.name }) : t('newFlowTitle')}
@@ -701,7 +702,7 @@ export default function Agents() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalBackdrop>
       )}
     </Layout>
   );
