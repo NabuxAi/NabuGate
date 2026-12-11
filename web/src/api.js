@@ -95,7 +95,7 @@ export const logout = () => req('/logout', { method: 'POST' });
 
 export const listTokens = () => req('/tokens');
 
-export const createToken = ({ name, allow, rateLimit, allowedOrigins, providers }) =>
+export const createToken = ({ name, allow, rateLimit, allowedOrigins, providers, routingProfile }) =>
   req('/tokens', {
     method: 'POST',
     body: JSON.stringify({
@@ -104,6 +104,7 @@ export const createToken = ({ name, allow, rateLimit, allowedOrigins, providers 
       rate_limit: rateLimit,
       allowed_origins: allowedOrigins,
       providers,
+      routing_profile: routingProfile,
     }),
   });
 
@@ -182,10 +183,10 @@ export const testFlow = (name, message) =>
     body: JSON.stringify({ message }),
   });
 
-export const patchToken = (name, allowedOrigins, providers) =>
+export const patchToken = (name, allowedOrigins, providers, routingProfile) =>
   req(`/tokens/${encodeURIComponent(name)}`, {
     method: 'PATCH',
-    body: JSON.stringify({ allowed_origins: allowedOrigins, providers }),
+    body: JSON.stringify({ allowed_origins: allowedOrigins, providers, routing_profile: routingProfile }),
   });
 
 export const getMe = () => req('/me');

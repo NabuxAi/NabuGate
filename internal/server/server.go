@@ -23,6 +23,7 @@ import (
 	"nabugate/internal/config"
 	"nabugate/internal/flow"
 	"nabugate/internal/mcp"
+	"nabugate/internal/mcpclient"
 	"nabugate/internal/memory"
 	"nabugate/internal/nabupay"
 	"nabugate/internal/photos"
@@ -44,11 +45,12 @@ const maxRequestBytes = 16 << 20 // 16 MiB
 // Server wires the router, auth, policy, usage tracking and sub-agents into an
 // http.Handler.
 type Server struct {
-	router *router.Router
-	policy *policy.Enforcer
-	usage  *usage.Tracker
-	agents *agent.Registry
-	flows  *flow.Registry // nil = no flows configured
+	remoteMCP map[string]mcpclient.Server
+	router    *router.Router
+	policy    *policy.Enforcer
+	usage     *usage.Tracker
+	agents    *agent.Registry
+	flows     *flow.Registry // nil = no flows configured
 	// presets are the skills and templates (see presets.go); nil = none.
 	presets *preset.Registry
 	photos  *photos.Client // nil = photo proxy disabled
@@ -234,6 +236,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /v1/models", s.auth(s.handleModels))
+	mux.HandleFunc("GET /v1/mcp/{server}/tools", s.auth(s.remoteMCPTools))
+	mux.HandleFunc("POST /v1/mcp/{server}/call", s.auth(s.remoteMCPCall))
 	mux.HandleFunc("GET /v1/agents", s.auth(s.handleAgents))
 	mux.HandleFunc("GET /v1/skills", s.auth(s.handleSkills))
 	mux.HandleFunc("GET /v1/templates", s.auth(s.handleTemplates))
@@ -957,6 +961,17 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	delete(raw, "nabu_skills")
+
+	// Gateway-only preferences must never be forwarded to an upstream.
+	prefs, err := routingPreferences(r, raw)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	r = r.WithContext(router.WithRoutingPreferences(r.Context(), prefs))
+	delete(raw, "nabu_routing")
+	delete(raw, "nabu_importance")
+	delete(raw, "nabu_allow_paid_fallback")
 
 	// Typed fields are used by the non-OpenAI adapters (Anthropic, Gemini); the
 	// OpenAI-wire adapter forwards the raw body directly.
@@ -1780,7 +1795,7 @@ func (s *Server) authWithLimit(limit int64, next http.HandlerFunc) http.HandlerF
 						}
 					}
 				}
-				pol = policy.Policy{Project: t.Name, Allow: t.Allow, RateLimit: t.RateLimit, Providers: t.Providers}
+				pol = policy.Policy{Project: t.Name, Allow: t.Allow, RateLimit: t.RateLimit, Providers: t.Providers, RoutingProfile: t.RoutingProfile}
 				owner = t.Owner
 				ok = true
 			}

@@ -14,6 +14,7 @@ import (
 
 	"nabugate/internal/agent"
 	"nabugate/internal/flow"
+	"nabugate/internal/mcpclient"
 	"nabugate/internal/policy"
 	"nabugate/internal/provider"
 	"nabugate/internal/usage"
@@ -84,7 +85,8 @@ type Config struct {
 	TemplatesDir string `yaml:"templates_dir"`
 
 	// MCP is the Model Context Protocol endpoint (see the MCP type).
-	MCP MCP `yaml:"mcp"`
+	MCP       MCP                         `yaml:"mcp"`
+	RemoteMCP map[string]mcpclient.Server `yaml:"remote_mcp"`
 
 	// Plans are the subscriptions a user can buy to spend the gateway's own
 	// vendor keys. No plans declared means nobody can buy one, and the only way
@@ -391,9 +393,19 @@ func Resolve(path string) (*Config, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", EnvConfigYAML, err)
 		}
+		if err := applyRoutingOverlay(cfg, os.Getenv("NABU_ROUTING_OVERLAY")); err != nil {
+			return nil, err
+		}
 		return cfg, nil
 	}
-	return Load(path)
+	cfg, err := Load(path)
+	if err != nil {
+		return nil, err
+	}
+	if err := applyRoutingOverlay(cfg, os.Getenv("NABU_ROUTING_OVERLAY")); err != nil {
+		return nil, err
+	}
+	return cfg, nil
 }
 
 // Load reads and parses the config file at path. Any ${VAR} references in the

@@ -16,6 +16,7 @@ import (
 
 	"nabugate/internal/adminstore"
 	"nabugate/internal/nabupay"
+	"nabugate/internal/policy"
 	"nabugate/internal/provider"
 	"nabugate/internal/usage"
 )
@@ -437,6 +438,7 @@ type tokenRequest struct {
 	AllowedOrigins []string `json:"allowed_origins"`
 	Providers      []string `json:"providers"`
 	Disabled       *bool    `json:"disabled"`
+	RoutingProfile *string  `json:"routing_profile"`
 }
 
 func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
@@ -458,7 +460,11 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	t, secret, err := s.admin.NewToken(req.Name, cleanList(req.Allow), req.RateLimit, cleanList(req.AllowedOrigins), owner, cleanList(req.Providers))
+	profile := "balanced"
+	if req.RoutingProfile != nil {
+		profile = *req.RoutingProfile
+	}
+	t, secret, err := s.admin.NewToken(req.Name, cleanList(req.Allow), req.RateLimit, cleanList(req.AllowedOrigins), owner, cleanList(req.Providers), profile)
 	if err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, adminstore.ErrNameTaken) {
@@ -513,6 +519,16 @@ func (s *Server) patchToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.RoutingProfile != nil {
+		if _, err := policy.RoutingProfile(*req.RoutingProfile); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if err := s.admin.SetRoutingProfile(name, *req.RoutingProfile); err != nil {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
+	}
 	if req.Disabled != nil {
 		if err := s.admin.SetTokenDisabled(name, *req.Disabled); err != nil {
 			writeError(w, http.StatusNotFound, err.Error())
