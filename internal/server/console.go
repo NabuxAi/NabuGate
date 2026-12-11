@@ -57,6 +57,7 @@ func (s *Server) mountConsoleAPI(mux *http.ServeMux) {
 	mux.Handle("POST /api/me/recharge", s.consoleAuth(s.rechargeMe))
 	mux.Handle("POST /api/me/payments/settle", s.consoleAuth(s.settleMyPayments))
 	mux.Handle("GET /api/me/usage", s.consoleAuth(s.accountUsage))
+	s.mountStudioGateway(mux)
 	mux.Handle("GET /api/studio/projects", s.consoleAuth(s.studioProjects))
 	mux.Handle("PUT /api/studio/projects/{name}", s.consoleAuth(s.updateStudioProject))
 	mux.Handle("PUT /api/studio/projects/{name}/team", s.consoleAuth(s.assignStudioProjectTeam))
@@ -482,6 +483,8 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	t.Hash = ""
+	w.Header().Set("Cache-Control", "no-store")
 	// The secret appears in this response and nowhere else, ever: only its hash
 	// is stored, so it cannot be shown again and must be copied now.
 	writeJSON(w, http.StatusCreated, map[string]any{

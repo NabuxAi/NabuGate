@@ -7,9 +7,13 @@ console inference endpoint.
 
 ## Playground and routing
 
-Create a scoped project key in API keys, then connect it in Studio. The key
-is held in component memory, not local/session storage; API calls use only
-fixed same-origin endpoints and do not follow redirects. Chat and comparison
+Select an existing active project directly in Studio, create a new scoped
+key and connect immediately, or enter a bearer key manually. Existing keys
+use the authenticated owner session, never recover or transmit the stored
+key secret, and share the regular API's origin, balance, budget, provider,
+model and rate limits. New secrets are shown once for external use. Manually
+entered secrets stay in component memory, not local/session storage.
+All Studio calls use fixed same-origin endpoints and refuse redirects. Chat and comparison
 runs are deliberate, use separate histories and report measured latency,
 returned tokens and the gateway cost header. List-price estimates cover
 configured priced routes; they do not guarantee final billed amounts.
