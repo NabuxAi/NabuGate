@@ -47,6 +47,10 @@ services:
       - HF_TOKEN=${HF_TOKEN}
       # MiniMax and Xiaomi MiMo. Empty skips the provider; the gateway still boots.
       - MINIMAX_API_KEY=${MINIMAX_API_KEY:-}
+      # Cloudflare Workers AI: account id (in the URL) and API token. Empty
+      # skips the cloudflare-image provider (nabu-flux falls to Replicate).
+      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-}
+      - CLOUDFLARE_AI_TOKEN=${CLOUDFLARE_AI_TOKEN:-}
       - MIMO_API_KEY=${MIMO_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - GEMINI_API_KEY=${GEMINI_API_KEY}

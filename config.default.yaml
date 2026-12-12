@@ -255,6 +255,16 @@ providers:
       - "@cf/openai/gpt-oss-120b"
       - "@cf/baai/bge-large-en-v1.5"
 
+  # Cloudflare Workers AI images (FLUX.1 schnell). Same account as the chat
+  # provider above, but images only exist on the native /ai/run endpoint, so it
+  # has its own adapter. Free daily allowance (10,000 neurons, well over a
+  # hundred schnell pictures). Skipped when CLOUDFLARE_AI_TOKEN is unset.
+  cloudflare-image:
+    enabled: true
+    type: cloudflare-image
+    base_url: "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run"
+    api_key_env: "CLOUDFLARE_AI_TOKEN"
+
   # TokenRouter (api.tokenrouter.io) — OpenAI-wire router fronting 300+ models
   # (OpenAI / Claude / Gemini / Llama / DeepSeek / GLM …) with "auto:*" routing.
   # passthrough exposes "tokenrouter/<model>" (e.g. tokenrouter/glm-5.2,
@@ -2292,15 +2302,18 @@ images:
         model: "search"
 
 
-  # FLUX on Replicate. Its own alias rather than another rung on nabu-image:
-  # nabu-image already ends in Pexels, which practically always succeeds, so a
-  # rung after it would never run and a rung before it would silently change
-  # what every existing caller of nabu-image gets back.
+  # FLUX. Its own alias rather than another rung on nabu-image: nabu-image
+  # already ends in Pexels, which practically always succeeds, so a rung after
+  # it would never run and a rung before it would silently change what every
+  # existing caller of nabu-image gets back. Cloudflare Workers AI first, on
+  # its free daily allowance; Replicate after it.
   nabu-flux:
     primary:
-      provider: replicate
-      model: "black-forest-labs/flux-schnell"
+      provider: cloudflare-image
+      model: "@cf/black-forest-labs/flux-1-schnell"
     fallback:
+      - provider: replicate
+        model: "black-forest-labs/flux-schnell"
       - provider: replicate
         model: "black-forest-labs/flux-dev"
 
@@ -3453,6 +3466,9 @@ pricing:
   # ── Replicate (2026-10-04) ────────────────────────────────────────────────
   "replicate/meta/meta-llama-3-70b-instruct": { input: 0.65, output: 2.75 }
   "replicate/meta/meta-llama-3-8b-instruct": { input: 0.05, output: 0.25 }
+  # Workers AI past the free 10,000 neurons/day: ~96 neurons a 1024² schnell
+  # picture at 8 steps, $0.011 per 1,000 neurons (2026-12-12).
+  "cloudflare-image/@cf/black-forest-labs/flux-1-schnell": { per_image: 0.0011 }
   "replicate/black-forest-labs/flux-schnell": { per_image: 0.003 }
   "replicate/black-forest-labs/flux-dev": { per_image: 0.025 }
   "replicate/stability-ai/sdxl:7762fd07cf82c948538e41f63f77d685e02b063e37e496e96eefd46c929f9bdc": { per_image: 0.006 }

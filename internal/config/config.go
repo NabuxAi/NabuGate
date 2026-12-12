@@ -552,6 +552,11 @@ func newAdapter(name string, p ProviderConfig, apiKey string) (provider.Adapter,
 		// an OpenAI-wire endpoint — there is no /chat/completions to point a
 		// base_url at, so it needs its own adapter. Chat and image both.
 		return provider.NewReplicateAdapter(name, p.BaseURL, apiKey), ""
+	case "cloudflare-image":
+		// Workers AI text-to-image (FLUX). Chat on the same token rides the
+		// openai adapter on /ai/v1; images only exist on the native /ai/run
+		// endpoint, which answers with base64. See the adapter.
+		return provider.NewCloudflareImageAdapter(name, p.BaseURL, apiKey), ""
 	case "dashscope-image":
 		// Alibaba's Wan text-to-image. Chat on the same key rides the openai
 		// adapter (compatible mode), but images only exist on the native
