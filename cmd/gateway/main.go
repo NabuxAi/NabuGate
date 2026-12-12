@@ -172,7 +172,7 @@ func main() {
 	for _, w := range presetWarnings {
 		log.Warn(w)
 	}
-	srv := server.New(r, enforcer, tracker, agents, log).WithFlows(flows).WithPresets(presets)
+	srv := server.New(r, enforcer, tracker, agents, log).WithFlows(flows).WithPresets(presets).WithRemoteMCP(cfg.RemoteMCP)
 	// What the config knows about providers the router never sees: the ones
 	// with no key set, and whether spending the gateway's key on them needs
 	// approval. The console catalogue is built from this.

@@ -169,6 +169,13 @@ mcp:
   path: /mcp
   token_env: NABUGATE_MCP_TOKEN
 
+# Remote MCP servers use a caller's own access token, never a shared admin
+# token. Each deployment explicitly registers its trusted endpoint/tools.
+remote_mcp:
+  telegram:
+    url: https://tm.nabuxai.com/mcp
+    read_tools: [telegram_list_chats, telegram_get_chat, telegram_get_messages, telegram_search_messages]
+
 providers:
   # Private CPU Persian printed-text OCR; no external inference fallback.
   ketabocr:
@@ -333,6 +340,16 @@ providers:
     base_url: "https://inference.dahl.global/v1"
     api_key_env: "DAHL_API_KEY"
 
+  # Optional OpenAI-compatible external LiteLLM deployment. No credentials,
+  # no activation; model discovery is handled by the existing passthrough.
+  litellm:
+    enabled: true
+    type: openai
+    base_url: "${LITELLM_BASE_URL}"
+    api_key_env: LITELLM_API_KEY
+    passthrough: true
+    access: request
+
   parspack:
     enabled: true
     type: openai
@@ -345,6 +362,30 @@ providers:
     # of the provider's own /v1/models endpoint. Grant access with
     # allow: ["parspack/*"] on a project key.
     passthrough: true
+    # Exact operator-supplied free catalogue; advertisement is not a health claim.
+    models:
+      - "google/lyria-3-pro-preview"
+      - "google/lyria-realtime-exp"
+      - "stealth/crouton-alpha"
+      - "stealth/space-bunny-alpha"
+      - "poolside/laguna-xs.2"
+      - "poolside/laguna-m.1"
+      - "inclusionai/ling-3.1-flash"
+      - "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+      - "nvidia/llama-nemotron-embed-vl-1b-v2"
+      - "google/lyria-3.5"
+      - "nvidia/nemotron-3.5-content-safety"
+      - "nvidia/nemotron-nano-12b-v2-vl"
+      - "nvidia/nemotron-nano-9b-v2"
+      - "google/gemma-3n-e2b-it"
+      - "assemblyai/assemblyai-tts-1"
+      - "openai/gpt-live-transcribe"
+      - "openai/gpt-transcribe"
+      - "openai/tts-1-hd-1106"
+      - "openai/tts-1-hd"
+      - "openai/tts-1-1106"
+      - "openai/whisper-1"
+      - "openai/gpt-realtime-whisper"
 
   # AvalAI (avalai.ir) — OpenAI-wire aggregator (GPT / Claude / Gemini / Qwen /
   # Llama / Mistral / Grok / DeepSeek / …) with rial billing. Fully OpenAI
@@ -1604,6 +1645,28 @@ models:
       provider: zooey_ollama
       model: 'qwen3.5:0.8b'
 
+  # Adaptive aliases use only the explicitly configured candidate set.
+  # Ling passed the authenticated smoke test; keep the local model available.
+  nabu-auto:
+    primary: { provider: parspack, model: "inclusionai/ling-3.1-flash" }
+    fallback:
+      - { provider: ollama, model: "qwen3.5:4b" }
+  nabu-speed:
+    primary: { provider: ollama, model: "qwen3.5:4b" }
+    fallback:
+      - { provider: parspack, model: "inclusionai/ling-3.1-flash" }
+  nabu-balanced:
+    primary: { provider: parspack, model: "inclusionai/ling-3.1-flash" }
+    fallback:
+      - { provider: ollama, model: "qwen3.5:4b" }
+  nabu-vision-free:
+    # Local model read the synthetic image correctly; strict structured
+    # extraction still requires validation by the caller.
+    primary: { provider: ollama, model: "qwen3.5:4b" }
+  nabu-quality:
+    primary: { provider: parspack, model: "inclusionai/ling-3.1-flash" }
+    # Add only quality-qualified fallback targets after benchmarking.
+
   nabu-fast:
     # minimax-m2.7 is deliberately not the primary. Like kimi-k2.6 it leaks its
     # reasoning into `content` on Parspack — intermittently, which is worse than
@@ -2699,6 +2762,12 @@ transcription:
   # two rungs of its own — its per-model availability moves minute to minute,
   # so one rung is not a fallback chain. The rungs below it are other vendors
   # entirely; each stays inert until its key env is set, which costs nothing.
+  # English transcription passed on a synthetic invoice voice sample.
+  # Keep the existing multilingual route separately for quality-sensitive STT.
+  nabu-transcribe-free:
+    primary: { provider: parspack, model: "openai/whisper-1" }
+    fallback:
+      - { provider: whisper, model: "mobiuslabsgmbh/faster-whisper-large-v3-turbo" }
   nabu-transcribe:
     # Persian first: the dedicated Gemini transcription model leads because a
     # language model repairs the disfluencies and misspellings the whisper
@@ -3148,6 +3217,29 @@ templates_dir: "/app/presets/templates"
 
 pricing:
   "ketabocr/*": {}
+  "parspack/inclusionai/ling-3.1-flash": { input: 0, output: 0 }
+  "parspack/openai/gpt-realtime-whisper": {}
+  "parspack/openai/whisper-1": {}
+  "parspack/openai/tts-1-1106": {}
+  "parspack/openai/tts-1-hd": {}
+  "parspack/openai/tts-1-hd-1106": {}
+  "parspack/openai/gpt-transcribe": {}
+  "parspack/openai/gpt-live-transcribe": {}
+  "parspack/assemblyai/assemblyai-tts-1": {}
+  "parspack/google/gemma-3n-e2b-it": {}
+  "parspack/nvidia/nemotron-nano-9b-v2": {}
+  "parspack/nvidia/nemotron-nano-12b-v2-vl": {}
+  "parspack/nvidia/nemotron-3.5-content-safety": {}
+  "parspack/google/lyria-3.5": {}
+  "parspack/nvidia/llama-nemotron-embed-vl-1b-v2": {}
+  "parspack/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {}
+  "parspack/poolside/laguna-m.1": {}
+  "parspack/poolside/laguna-xs.2": {}
+  "parspack/stealth/space-bunny-alpha": {}
+  "parspack/stealth/crouton-alpha": {}
+  "parspack/google/lyria-realtime-exp": {}
+  "parspack/google/lyria-3-pro-preview": {}
+  "parspack/abrha/free-model": { input: 0, output: 0 }
   # Internal Windows compute tariff, USD per million tokens (not a vendor invoice).
   'zooey_ollama/*': { input: 0.05, output: 0.15 }
   'zooey_ollama/qwen3.5:4b': { input: 0.05, output: 0.15 }
