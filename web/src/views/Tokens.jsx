@@ -5,6 +5,7 @@ import * as api from '../api.js';
 import { fmtInt, usd, useT } from '../i18n/index.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import Icon from '../components/Icon.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 const T = {
   fa: {
@@ -306,7 +307,7 @@ function CreateDialog({ onClose, onCreated }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <ModalBackdrop onClick={onClose}>
       <form className="modal card" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h3>{t('createTitle')}</h3>
 
@@ -347,7 +348,7 @@ function CreateDialog({ onClose, onCreated }) {
           <button className="btn btn-primary" disabled={busy}>{busy ? '…' : t('create')}</button>
         </div>
       </form>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -355,7 +356,7 @@ function MintedDialog({ minted, onClose }) {
   const t = useT(T);
   const [copied, setCopied] = useState(false);
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <ModalBackdrop onClick={onClose}>
       <div className="modal card" onClick={(e) => e.stopPropagation()}>
         <h3>{t('mintedTitle', { name: minted.token?.name ?? '' })}</h3>
         <p className="signin-note">{t('mintedNote')}</p>
@@ -373,7 +374,7 @@ function MintedDialog({ minted, onClose }) {
           <button className="btn btn-primary" onClick={onClose}>{t('close')}</button>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -402,7 +403,7 @@ function EditDialog({ token, onClose, onSaved }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <ModalBackdrop onClick={onClose}>
       <form className="modal card" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h3>{t('editTitle', { name: token.name })}</h3>
 
@@ -425,6 +426,6 @@ function EditDialog({ token, onClose, onSaved }) {
           <button className="btn btn-primary" disabled={busy}>{busy ? '…' : t('save')}</button>
         </div>
       </form>
-    </div>
+    </ModalBackdrop>
   );
 }
