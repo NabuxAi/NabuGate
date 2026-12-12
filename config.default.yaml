@@ -267,6 +267,19 @@ providers:
     api_key_env: "TOKENROUTER_API_KEY"
     passthrough: true
 
+  # llmapi.ai — OpenAI-wire router fronting ~300 models. Every one is priced:
+  # the account is prepaid and there is no free tier, so it is deliberately in
+  # no alias. It is reachable only as "llmapi/<model>" (live discovery from its
+  # /v1/models), and `access: request` means a console user spends this key
+  # only after an admin approves them. Skipped when LLMAPI_API_KEY is unset.
+  llmapi:
+    enabled: true
+    type: openai
+    base_url: "https://api.llmapi.ai/v1"
+    api_key_env: "LLMAPI_API_KEY"
+    passthrough: true
+    access: request
+
 
   # Replicate (replicate.com) — a marketplace of thousands of open models:
   # Llama/Qwen/DeepSeek text, FLUX/SDXL images, and a long tail of everything
