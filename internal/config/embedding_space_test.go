@@ -171,6 +171,29 @@ func modelIdentity(model string) string {
 	return model
 }
 
+// Every stored-index alias on Google's embedding model must survive one
+// project's quota running out. Both projects serve the same weights, so the
+// second-project rung keeps the index in one space while doubling the pool.
+func TestGeminiStoredIndexAliasesFallBackToSecondProject(t *testing.T) {
+	cfg := loadDefaultConfig(t)
+	for _, alias := range storedIndexAliases {
+		route, ok := cfg.Embeddings[alias]
+		if !ok || route.Primary.Provider != "gemini" {
+			continue
+		}
+		found := false
+		for _, rung := range route.Fallback {
+			if rung.Provider == "gemini2" && rung.Model == route.Primary.Model {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s runs on gemini with no gemini2 rung for %q; one exhausted quota stops its index",
+				alias, route.Primary.Model)
+		}
+	}
+}
+
 // A dedicated optional provider must not alter the stored lead-memory geometry.
 func TestZooeyQwenKnowledgeProvider(t *testing.T) {
 	t.Setenv("ZOOEY_OLLAMA_BASE_URL", "")
@@ -180,8 +203,13 @@ func TestZooeyQwenKnowledgeProvider(t *testing.T) {
 		t.Fatal("dedicated provider must be disabled with no endpoint")
 	}
 	legacy := cfg.Embeddings["zooey-embed"]
-	if legacy.Primary.Provider != "gemini" || legacy.Primary.Model != "gemini-embedding-001" || len(legacy.Fallback) != 0 {
+	if legacy.Primary.Provider != "gemini" || legacy.Primary.Model != "gemini-embedding-001" {
 		t.Fatalf("legacy lead-memory geometry changed: %+v", legacy)
+	}
+	for _, rung := range legacy.Fallback {
+		if rung.Model != legacy.Primary.Model {
+			t.Fatalf("legacy lead-memory fallback must carry the same model: %+v", legacy)
+		}
 	}
 	route := cfg.Embeddings["zooey-kb-embed-qwen"]
 	if route.Primary.Provider != "zooey_ollama" || route.Primary.Model != "qwen3-embedding:0.6b" || len(route.Fallback) != 0 {

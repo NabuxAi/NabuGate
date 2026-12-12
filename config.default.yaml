@@ -2883,6 +2883,12 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-001"
+    # Same model on the second Google project: one geometry, a second
+    # quota pool. 2026-12-12 the first project's embed quota ran out (429)
+    # and every stored-index alias on it stopped indexing.
+    fallback:
+      - provider: gemini2
+        model: "gemini-embedding-001"
 
   # NabuChat's Qdrant index.
   #
@@ -2914,6 +2920,12 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-001"
+    # Same model on the second Google project: one geometry, a second
+    # quota pool. 2026-12-12 the first project's embed quota ran out (429)
+    # and every stored-index alias on it stopped indexing.
+    fallback:
+      - provider: gemini2
+        model: "gemini-embedding-001"
 
   # telegram-notebooklm-mvp's chunk index — 1536 wide.
   #
@@ -2935,6 +2947,12 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-001"
+    # Same model on the second Google project: one geometry, a second
+    # quota pool. 2026-12-12 the first project's embed quota ran out (429)
+    # and every stored-index alias on it stopped indexing.
+    fallback:
+      - provider: gemini2
+        model: "gemini-embedding-001"
 
   # RASAD GCC's tender and catalog index — 1536 wide.
   #
@@ -2958,6 +2976,12 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-001"
+    # Same model on the second Google project: one geometry, a second
+    # quota pool. 2026-12-12 the first project's embed quota ran out (429)
+    # and every stored-index alias on it stopped indexing.
+    fallback:
+      - provider: gemini2
+        model: "gemini-embedding-001"
 
   # RASAD's second index, in its own table and its own space.
   #
@@ -3019,6 +3043,12 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-001"
+    # Same model on the second Google project: one geometry, a second
+    # quota pool. 2026-12-12 the first project's embed quota ran out (429)
+    # and every stored-index alias on it stopped indexing.
+    fallback:
+      - provider: gemini2
+        model: "gemini-embedding-001"
 
   # Separate 768-dimensional knowledge index. No cross-model fallback.
   zooey-kb-embed-qwen:
@@ -3104,6 +3134,10 @@ embeddings:
     primary:
       provider: gemini
       model: "gemini-embedding-2-preview"
+    # Same model on the second Google project — one geometry, second quota pool.
+    fallback:
+      - provider: gemini2
+        model: "gemini-embedding-2-preview"
 
 # Structured decision aliases (TypeSafe and v1m / System One / Decisions).
 # Evaluated via POST /v1/systemone or POST /v1/decisions.
