@@ -772,6 +772,7 @@ export default function Landing({ signedIn = false }) {
             <div className="lp-footer-brand">
               <a href={langHref('/', lang)} className="lp-logo"><Logo size={32} /><span>{t('brand')}</span></a>
               <p>{t('footTag')}</p>
+        {typeof window !== "undefined" && ["nabugate.ir", "www.nabugate.ir", "gate.nabuxai.ir"].includes(window.location.hostname) && <a data-nabux-parent-trust href="https://nabuxai.ir/#enamad" style={{ display: "inline-block", marginTop: 12, fontSize: 13, textDecoration: "underline" }}>اطلاعات اعتماد وب‌سایت اصلی نابوکس</a>}
             </div>
             <div className="lp-footer-cols">
               <div>
