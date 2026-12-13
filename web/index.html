@@ -1,6 +1,25 @@
 <!doctype html>
 <html lang="en" dir="ltr" data-theme="dark">
   <head>
+<script id="nabux-gtm">
+/* nabux-gtm:start */
+(function(w,d){
+  var host=w.location.hostname.toLowerCase().replace(/^www\./,'');
+  var ids={"gate.nabuxai.ir":"GTM-PXRVNCF4","nabugate.ir":"GTM-KVFQSWXP"};
+  var id=Object.prototype.hasOwnProperty.call(ids,host)?ids[host]:null;
+  if(!id||w.__nabuxGtmLoaded)return;
+  // Do not load third-party tracking on credential, token or payment-return pages.
+  if(/(?:^|\/)(?:callback|oauth|reset-password|password-reset|verify-email|api-keys|tokens|secrets|checkout\/return)(?:\/|$)/i.test(w.location.pathname))return;
+  if(/[?&#](?:code|token|access_token|refresh_token|id_token|api_key|password|email|signature|session_id)=/i.test(w.location.search+w.location.hash))return;
+  w.__nabuxGtmLoaded=id;
+  w.dataLayer=w.dataLayer||[];
+  w.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+  var tag=d.createElement('script');tag.async=true;
+  tag.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(id);
+  (d.head||d.documentElement).appendChild(tag);
+})(window,document);
+/* nabux-gtm:end */
+</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NabuGate</title>
