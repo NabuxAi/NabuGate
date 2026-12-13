@@ -172,9 +172,13 @@ func TestDefaultConfigHasCloudflareAndTokenRouter(t *testing.T) {
 	}
 
 	// Cloudflare advertises a static catalogue (it has no OpenAI /v1/models
-	// endpoint), keyed off CLOUDFLARE_API_KEY.
-	if cf := cfg.Providers["cloudflare"]; len(cf.Models) == 0 || cf.APIKeyEnv != "CLOUDFLARE_API_KEY" {
-		t.Errorf("cloudflare provider = %+v, want CLOUDFLARE_API_KEY + static models", cf)
+	// endpoint), keyed off CLOUDFLARE_AI_TOKEN — the Workers AI token the
+	// deployment actually has (the FLUX provider reads the same one).
+	if cf := cfg.Providers["cloudflare"]; len(cf.Models) == 0 || cf.APIKeyEnv != "CLOUDFLARE_AI_TOKEN" {
+		t.Errorf("cloudflare provider = %+v, want CLOUDFLARE_AI_TOKEN + static models", cf)
+	}
+	if cf, img := cfg.Providers["cloudflare"], cfg.Providers["cloudflare-image"]; cf.APIKeyEnv != img.APIKeyEnv {
+		t.Errorf("cloudflare chat key %q and image key %q should be the same token", cf.APIKeyEnv, img.APIKeyEnv)
 	}
 
 	// Chat aliases route to the new providers.
@@ -187,7 +191,7 @@ func TestDefaultConfigHasCloudflareAndTokenRouter(t *testing.T) {
 
 	// With keys set, both adapters build and register as passthrough namespaces.
 	t.Setenv("CLOUDFLARE_ACCOUNT_ID", "acct-123")
-	t.Setenv("CLOUDFLARE_API_KEY", "cf-test")
+	t.Setenv("CLOUDFLARE_AI_TOKEN", "cf-test")
 	t.Setenv("TOKENROUTER_API_KEY", "tr-test")
 	cfg, err = Parse(string(raw)) // re-parse so ${CLOUDFLARE_ACCOUNT_ID} expands
 	if err != nil {
@@ -561,6 +565,45 @@ func TestShippedPlansAreSellable(t *testing.T) {
 		}
 		if _, ok := cfg.Plan(p.ID); !ok {
 			t.Errorf("plan %q cannot be looked up by its own id", p.ID)
+		}
+	}
+}
+
+// TestTextAliasesHaveFreeRungsOnOtherVendors guards the 2026-12-13 change:
+// nabu-fast, nabu-smart and nabu-gemini4 each carry Groq and Cloudflare rungs,
+// so a day when every Google key is rate-limited still answers on free models
+// before reaching out-of-credit OpenRouter or the 2k-context local model.
+func TestTextAliasesHaveFreeRungsOnOtherVendors(t *testing.T) {
+	raw, err := os.ReadFile("../../config.default.yaml")
+	if err != nil {
+		t.Fatalf("read default config: %v", err)
+	}
+	cfg, err := Parse(string(raw))
+	if err != nil {
+		t.Fatalf("parse default config: %v", err)
+	}
+	for _, alias := range []string{"nabu-fast", "nabu-smart", "nabu-gemini4", "nabu-free"} {
+		route, ok := cfg.Models[alias]
+		if !ok {
+			t.Fatalf("alias %q missing", alias)
+		}
+		seen := map[string]bool{}
+		localAt, freeAt := -1, -1
+		rungs := append([]Target{route.Primary}, route.Fallback...)
+		for i, r := range rungs {
+			seen[r.Provider] = true
+			if (r.Provider == "groq" || r.Provider == "cloudflare") && freeAt < 0 {
+				freeAt = i
+			}
+			if r.Provider == "llamacpp" && localAt < 0 {
+				localAt = i
+			}
+		}
+		if !seen["groq"] || !seen["cloudflare"] {
+			t.Errorf("%s: want groq and cloudflare rungs, got providers %v", alias, seen)
+		}
+		if localAt >= 0 && freeAt > localAt {
+			t.Errorf("%s: free rungs (at %d) must come before the local model (at %d)", alias, freeAt, localAt)
 		}
 	}
 }
