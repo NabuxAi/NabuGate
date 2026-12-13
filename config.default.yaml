@@ -240,14 +240,16 @@ providers:
   # Cloudflare Workers AI (developers.cloudflare.com/workers-ai) — OpenAI-wire
   # serverless inference (Llama / gpt-oss / Qwen / Mistral / DeepSeek / bge). The
   # account id is templated into base_url; auth is a Bearer token. Both
-  # CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_KEY are required — skipped when the
-  # key is unset. passthrough exposes "cloudflare/@cf/<author>/<model>"; Workers
+  # CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN are required — skipped when the
+  # key is unset. It is the same Workers AI token the FLUX provider below uses
+  # (the deployment only ever had CLOUDFLARE_AI_TOKEN, so under the old
+  # CLOUDFLARE_API_KEY name this provider was never live). passthrough exposes "cloudflare/@cf/<author>/<model>"; Workers
   # AI has no /v1/models, so the static list below is what /v1/models advertises.
   cloudflare:
     enabled: true
     type: openai
     base_url: "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1"
-    api_key_env: "CLOUDFLARE_API_KEY"
+    api_key_env: "CLOUDFLARE_AI_TOKEN"
     passthrough: true
     models:
       - "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
@@ -1649,6 +1651,18 @@ models:
         model: "gemini-2.5-flash"
       - provider: gemini-openai2
         model: "gemini-2.5-flash"
+      # Free rungs on two more vendors, so a Gemini 429 day does not fall
+      # through to out-of-credit OpenRouter and the 2k-context local model
+      # (2026-12-13: NabuGen's daily article work ended on qwen-local).
+      # Groq's free tier, then Cloudflare Workers AI's free daily allowance.
+      - provider: groq
+        model: "openai/gpt-oss-120b"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cloudflare
+        model: "@cf/openai/gpt-oss-120b"
+      - provider: cloudflare
+        model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
       - model: deepseek-v4.1-flash
       - model: gpt-oss-120b
       - model: gemma-4-31b
@@ -1732,6 +1746,18 @@ models:
       - model: gemini-3.5-flash
       - model: qwen-plus
       - model: gemini-2.5-flash
+      # Free rungs on two more vendors, so a Gemini 429 day does not fall
+      # through to out-of-credit OpenRouter and the 2k-context local model
+      # (2026-12-13: NabuGen's daily article work ended on qwen-local).
+      # Groq's free tier, then Cloudflare Workers AI's free daily allowance.
+      - provider: groq
+        model: "openai/gpt-oss-120b"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cloudflare
+        model: "@cf/openai/gpt-oss-120b"
+      - provider: cloudflare
+        model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
       - model: gpt-5.5
       - model: gpt-4o
       - model: deepseek-v4-pro
@@ -1996,6 +2022,16 @@ models:
       - model: gemini-3.7-flash
       - model: gemini-3.6-flash
       - model: qwen3.8-max
+      # Every rung above is Google or Alibaba; these free rungs keep the
+      # article writer answering when both hit their limits on the same day.
+      - provider: groq
+        model: "openai/gpt-oss-120b"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cloudflare
+        model: "@cf/openai/gpt-oss-120b"
+      - provider: cloudflare
+        model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
   # The newest GPT-6.x. OpenAI had no credit on 2026-11-25, so the chain falls
   # through to models that answered until it does.
@@ -2205,6 +2241,21 @@ models:
     fallback:
       - provider: cloudflare
         model: "@cf/meta/llama-3.1-8b-instruct"
+
+  # The free floor on its own: Groq's free tier, then Cloudflare Workers AI.
+  # What nabu-fast / nabu-smart / nabu-gemini4 fall to before any paid or local
+  # rung; callable directly to check both vendors answer.
+  nabu-free:
+    primary:
+      provider: groq
+      model: "openai/gpt-oss-120b"
+    fallback:
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cloudflare
+        model: "@cf/openai/gpt-oss-120b"
+      - provider: cloudflare
+        model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
   # TokenRouter-backed chat alias using its smart "auto:balance" routing (or call
   # "tokenrouter/<model>" directly via passthrough, e.g. "tokenrouter/glm-5.2").
@@ -3451,6 +3502,8 @@ pricing:
   # Groq now lists llama-3.1-8b-instant for enterprise only; same model, same price.
   "groq/llama-3.1-8b-instant": { input: 0.05, output: 0.08 }
   "groq/llama-3.1-70b-versatile": { input: 0.59, output: 0.79 }
+  "groq/llama-3.3-70b-versatile": { input: 0.59, output: 0.79 }
+  "groq/openai/gpt-oss-120b": { input: 0.15, output: 0.60 }
   # Arvan prices in rial and publishes no USD rate; billed as a 7B model at the
   # list price of the 8B Llama until its own rate is written here.
   "arvan/DeepSeek-R1-qwen-7b-awq": { input: 0.05, output: 0.08 }
