@@ -16,6 +16,20 @@ import (
 
 var motionKeyMu sync.Mutex
 
+// motionAllow is what a NabuMotion key may call. nabu-smart writes the scenes a small
+// model cannot (characters, stories); the others are the web studio's and the voices.
+var motionAllow = []string{"nabu-smart","nabu-parspack","nabu-qwen","nabu-fast","nabu-voice-gemini","nabu-voice-fast","nabu-voice-fa","nabu-voice-fa-fast"}
+
+// motionKeyCurrent reports whether a key minted earlier may call everything a NabuMotion
+// key may call now. One that may not is replaced on the next sign-in rather than handed
+// back, since a key's allow-list is fixed when it is minted.
+func motionKeyCurrent(allow []string) bool {
+ have:=map[string]bool{}
+ for _,a:=range allow{have[a]=true}
+ for _,want:=range motionAllow{if !have[want]{return false}}
+ return true
+}
+
 type motionIdentity struct {
  Subject string `json:"sub"`
  ClientID string `json:"client_id"`
@@ -70,7 +84,7 @@ func (s *Server) motionProjectKey(w http.ResponseWriter,r *http.Request){
  prefix:=motionKeyPrefix(p.Subject,input.Surface)
  motionKeyMu.Lock();defer motionKeyMu.Unlock()
  if _,err=s.admin.EnsureUser(p.Email,p.Name);err!=nil{writeError(w,400,"account cannot be provisioned");return}
- if t,ok:=s.admin.Lookup(input.Existing);ok&&t.Owner==p.Email&&strings.HasPrefix(t.Name,prefix)&&!t.Disabled{
+ if t,ok:=s.admin.Lookup(input.Existing);ok&&t.Owner==p.Email&&strings.HasPrefix(t.Name,prefix)&&!t.Disabled&&motionKeyCurrent(t.Allow){
   writeJSON(w,200,map[string]any{"secret":input.Existing,"project":t.Name});return
  }
  // Only rotate keys created by this integration for this specific account.
@@ -78,7 +92,7 @@ func (s *Server) motionProjectKey(w http.ResponseWriter,r *http.Request){
  var suffix [8]byte
  if _,err=rand.Read(suffix[:]);err!=nil{writeError(w,500,"key generation failed");return}
  name:=prefix+hex.EncodeToString(suffix[:])
- t,secret,err:=s.admin.NewToken(name,[]string{"nabu-parspack","nabu-qwen","nabu-fast","nabu-voice-gemini","nabu-voice-fast","nabu-voice-fa","nabu-voice-fa-fast"},12,nil,p.Email,nil)
+ t,secret,err:=s.admin.NewToken(name,append([]string(nil),motionAllow...),12,nil,p.Email,nil)
  if err!=nil{writeError(w,500,"key generation failed");return}
  for _,old:=range s.admin.TokensForOwner(p.Email){
   if old.Name!=name&&strings.HasPrefix(old.Name,prefix)&&!old.Disabled{_ = s.admin.SetTokenDisabled(old.Name,true)}
