@@ -222,13 +222,42 @@ func TestSpeculativeLoadsDoNothing(t *testing.T) {
 		t.Fatalf("GET /api/nabu = %d with cookies %v; want the sign-in to start", resp.StatusCode, resp.Header.Values("Set-Cookie"))
 	}
 
-	// What is not a page is refused whatever its address.
-	req := httptest.NewRequest(http.MethodPost, "/docs", nil)
-	req.Header.Set("Sec-Purpose", "prefetch")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("early POST = %d, want 503", rec.Code)
+	// A navigation that is not a GET is refused whatever its address.
+	for _, dest := range []string{"document", ""} {
+		req := httptest.NewRequest(http.MethodPost, "/docs", nil)
+		req.Header.Set("Sec-Purpose", "prefetch")
+		if dest != "" {
+			req.Header.Set("Sec-Fetch-Dest", dest)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("early POST navigation (dest %q) = %d, want 503", dest, rec.Code)
+		}
+	}
+
+	// Only the load of a page itself is refused. A prerendered page sends the
+	// same Sec-Purpose on everything it loads while hidden; its scripts and
+	// its own calls to the API must pass, even to an address on instantNever.
+	for _, dest := range []string{"document", "iframe", "frame"} {
+		resp, _ := get(t, h, "/healthz", map[string]string{"Sec-Purpose": "prefetch;prerender", "Sec-Fetch-Dest": dest})
+		if resp.StatusCode != http.StatusServiceUnavailable {
+			t.Fatalf("early %s load of /healthz = %d, want 503", dest, resp.StatusCode)
+		}
+	}
+	for _, dest := range []string{"script", "style", "image", "font", "empty"} {
+		resp, _ := get(t, h, "/healthz", map[string]string{"Sec-Purpose": "prefetch;prerender", "Sec-Fetch-Dest": dest})
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET /healthz (dest %s) from a prerendered page = %d, want 200", dest, resp.StatusCode)
+		}
+		req := httptest.NewRequest(http.MethodPost, "/docs", nil)
+		req.Header.Set("Sec-Purpose", "prefetch;prerender")
+		req.Header.Set("Sec-Fetch-Dest", dest)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code == http.StatusServiceUnavailable {
+			t.Fatalf("POST (dest %s) from a prerendered page was refused", dest)
+		}
 	}
 
 	// Pages are served to an early load as to a click.

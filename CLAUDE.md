@@ -284,7 +284,9 @@ config.example.yaml        # نمونهٔ پیکربندی (alias‌ها، provi
   Speculation Rules صفحهٔ بعد را وقتی نشانگر روی لینک می‌ماند از قبل می‌سازد و با View Transition
   جابه‌جا می‌کند (استایلِ `data-instant-pages` در `web/index.html`). قوانین را سرور از فهرست‌های
   `internal/server/instant.go` در هر shell می‌نویسد و همان فهرست (`instantNever`) بارگذاریِ زودهنگام را
-  با ۵۰۳ رد می‌کند — پیش از هر کوکی یا شمارنده. GETِ تازه‌ای که کاری انجام می‌دهد (مثلِ `/api/nabu` که
+  با ۵۰۳ رد می‌کند — پیش از هر کوکی یا شمارنده. فقط بارگذاریِ خودِ صفحه رد می‌شود (`Sec-Fetch-Dest`
+  برابرِ document/iframe/frame یا خالی)؛ صفحهٔ prerender‌شده روی همهٔ درخواست‌هایش (اسکریپت، تصویر،
+  fetch و POST به `/api`) همان `Sec-Purpose` را می‌فرستد و ردِ آن‌ها صفحه را خراب می‌کند. GETِ تازه‌ای که کاری انجام می‌دهد (مثلِ `/api/nabu` که
   ورود را شروع می‌کند) یا صفحه نیست باید در `instantNever` باشد. کنسول (`/admin`، `/panel`) فقط با فشارِ
   لینک prefetch می‌شود، نه با hover، چون صفحه‌های پرداختش هنگامِ باز شدن settle می‌کنند. تغییرِ view
   در کنسول با `web/src/viewTransition.js` crossfade می‌شود، نه برای پرشِ hash یا کاهشِ حرکت.

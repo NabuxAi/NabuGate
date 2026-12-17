@@ -140,11 +140,26 @@ var instantNeverRe = func() *regexp.Regexp {
 	return regexp.MustCompile(`^(?:` + strings.Join(parts, "|") + `)$`)
 }()
 
-// refusesSpeculative reports whether an early load has to wait for the click:
-// anything on instantNever, and anything that is not a GET (a browser never
-// speculates one, but whatever claims to is not a page).
+// isPageLoad reports whether a request loads a page rather than something a
+// page loads. A browser too old to send Sec-Fetch-Dest counts as a page load:
+// the safe side.
+func isPageLoad(r *http.Request) bool {
+	switch strings.ToLower(strings.TrimSpace(r.Header.Get("Sec-Fetch-Dest"))) {
+	case "document", "iframe", "frame", "":
+		return true
+	}
+	return false
+}
+
+// refusesSpeculative reports whether the early load of a page has to wait for
+// the click: a page on instantNever, and a navigation that is not a GET.
+//
+// Only the page itself. A prerendered page sends the same Sec-Purpose on
+// every request it makes while hidden — its scripts, styles and images, and
+// its own reads and writes to /api — and refusing those would show the reader
+// a broken page on the click. Which pages may run early is the rules' call.
 func refusesSpeculative(r *http.Request) bool {
-	if !isSpeculative(r) {
+	if !isSpeculative(r) || !isPageLoad(r) {
 		return false
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
