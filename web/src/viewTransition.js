@@ -16,5 +16,7 @@ export function viewTransition(update) {
     update();
     return;
   }
-  document.startViewTransition(update);
+  // Back/Forward pressed again inside the crossfade skips this one, and the
+  // browser rejects its `ready` for that: expected, not an error to report.
+  document.startViewTransition(update).ready.catch(() => {});
 }
