@@ -22,6 +22,17 @@
 </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Pages that open the moment they are clicked. Moving between the public
+      pages (home and docs) is a real page load: the old page crossfades into
+      the new one instead of blanking, which happens only when both ask for it,
+      and every page is this one file. The same short crossfade serves the
+      console's own client-side view changes (src/viewTransition.js). Not for a
+      reader who asked for less motion. The server writes the speculation
+      rules that load the next page early in beside it
+      (internal/server/instant.go).
+    -->
+    <style data-instant-pages>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.18s;animation-timing-function:cubic-bezier(.16,1,.3,1)}}</style>
     <title>NabuGate</title>
     <meta name="description" content="NabuGate — One OpenAI-compatible API for every AI model." />
     <meta name="theme-color" content="#070b16" />
@@ -63,7 +74,7 @@
         }
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-CCSAK1cb.js"></script>
+    <script type="module" crossorigin src="/assets/index-DZ1D-gV4.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-BriE5KIz.js">
     <link rel="stylesheet" crossorigin href="/assets/index-ZTKeCTYL.css">
   </head>

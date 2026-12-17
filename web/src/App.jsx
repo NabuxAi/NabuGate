@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { viewTransition } from './viewTransition.js';
 import { useTheme } from './useTheme.js';
 import { getLang, stripLangPrefix, useI18n, useT } from './i18n/index.jsx';
 import { NAV_T, navGroups } from './nav.js';
@@ -81,8 +83,28 @@ export default function App() {
   // Braces: refresh returns a promise, which React would take for a cleanup.
   useEffect(() => { refresh(); }, []);
 
+  // Every view change arrives here: the sidebar's pushState (navigate) and the
+  // back button alike. A popstate that leaves the view as it was — a jump to
+  // a heading in the docs, a changed query — is not a page change.
+  //
+  // Only a click crossfades. navigate() announces its pushState with a
+  // popstate of its own; Back and Forward fire the browser's (isTrusted), and
+  // swap at once as before: right after that event the browser puts the
+  // reader back where they were, so the view they return to has to be on the
+  // page by then, and a crossfade would paint it a frame later. Phones also
+  // play their own swipe-back.
+  const shown = useRef(view);
+  shown.current = view;
   useEffect(() => {
-    const onPopState = () => setView(viewFromPath());
+    const onPopState = (e) => {
+      const next = viewFromPath();
+      if (next === shown.current) return;
+      if (e.isTrusted) {
+        setView(next);
+        return;
+      }
+      viewTransition(() => flushSync(() => setView(next)));
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);

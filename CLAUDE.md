@@ -280,6 +280,18 @@ config.example.yaml        # نمونهٔ پیکربندی (alias‌ها، provi
   (`internal/server/static.go`)؛ build نسخهٔ `.br`/`.gz` هم می‌سازد. صفحه‌های عمومی منتظرِ
   `/api/status` نمی‌مانند. `useEffect(load, [])` ننویس اگر `load` promise برمی‌گرداند — React آن را
   cleanup می‌گیرد و هنگامِ ترکِ صفحه کلِ کنسول می‌افتد.
+- **صفحه‌های فوری:** رفتن بین صفحه‌های عمومی (خانه و مستندات) بارگذاریِ واقعیِ سند است؛ مرورگر با
+  Speculation Rules صفحهٔ بعد را وقتی نشانگر روی لینک می‌ماند از قبل می‌سازد و با View Transition
+  جابه‌جا می‌کند (استایلِ `data-instant-pages` در `web/index.html`). قوانین را سرور از فهرست‌های
+  `internal/server/instant.go` در هر shell می‌نویسد و همان فهرست (`instantNever`) بارگذاریِ زودهنگام را
+  با ۵۰۳ رد می‌کند — پیش از هر کوکی یا شمارنده. فقط بارگذاریِ خودِ صفحه رد می‌شود (`Sec-Fetch-Dest`
+  برابرِ document/iframe/frame یا خالی)؛ صفحهٔ prerender‌شده روی همهٔ درخواست‌هایش (اسکریپت، تصویر،
+  fetch و POST به `/api`) همان `Sec-Purpose` را می‌فرستد و ردِ آن‌ها صفحه را خراب می‌کند. GETِ تازه‌ای که کاری انجام می‌دهد (مثلِ `/api/nabu` که
+  ورود را شروع می‌کند) یا صفحه نیست باید در `instantNever` باشد. کنسول (`/admin`، `/panel`) فقط با فشارِ
+  لینک prefetch می‌شود، نه با hover، چون صفحه‌های پرداختش هنگامِ باز شدن settle می‌کنند. تغییرِ view
+  در کنسول با کلیک و `web/src/viewTransition.js` crossfade می‌شود؛ نه برای پرشِ hash، نه با کاهشِ حرکت،
+  و نه با Back/Forward (popstateِ خودِ مرورگر، `isTrusted`): مرورگر درست بعد از popstate جای اسکرول را
+  برمی‌گرداند، پس view باید همان لحظه روی صفحه باشد.
 - بعد از هر تغییر در `web/src`، `cd web && npm run build` و `web/dist` + `web/src.sha256` را با هم
   کامیت کن (`web/freshness_test.go` چک می‌کند). روی ویندوز (`core.autocrlf=true`) قبل از build
   ورودی‌ها را LF کن؛ stamp بایت‌های فایل را hash می‌کند و CRLF با CI نمی‌خواند. stamp فقط فایل‌هایی را می‌بیند که git track می‌کند، پس فایلِ تازه را **قبل از** build با `git add` اضافه کن.
