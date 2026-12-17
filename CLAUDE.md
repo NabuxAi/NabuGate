@@ -289,7 +289,9 @@ config.example.yaml        # نمونهٔ پیکربندی (alias‌ها، provi
   fetch و POST به `/api`) همان `Sec-Purpose` را می‌فرستد و ردِ آن‌ها صفحه را خراب می‌کند. GETِ تازه‌ای که کاری انجام می‌دهد (مثلِ `/api/nabu` که
   ورود را شروع می‌کند) یا صفحه نیست باید در `instantNever` باشد. کنسول (`/admin`، `/panel`) فقط با فشارِ
   لینک prefetch می‌شود، نه با hover، چون صفحه‌های پرداختش هنگامِ باز شدن settle می‌کنند. تغییرِ view
-  در کنسول با `web/src/viewTransition.js` crossfade می‌شود، نه برای پرشِ hash یا کاهشِ حرکت.
+  در کنسول با کلیک و `web/src/viewTransition.js` crossfade می‌شود؛ نه برای پرشِ hash، نه با کاهشِ حرکت،
+  و نه با Back/Forward (popstateِ خودِ مرورگر، `isTrusted`): مرورگر درست بعد از popstate جای اسکرول را
+  برمی‌گرداند، پس view باید همان لحظه روی صفحه باشد.
 - بعد از هر تغییر در `web/src`، `cd web && npm run build` و `web/dist` + `web/src.sha256` را با هم
   کامیت کن (`web/freshness_test.go` چک می‌کند). روی ویندوز (`core.autocrlf=true`) قبل از build
   ورودی‌ها را LF کن؛ stamp بایت‌های فایل را hash می‌کند و CRLF با CI نمی‌خواند. stamp فقط فایل‌هایی را می‌بیند که git track می‌کند، پس فایلِ تازه را **قبل از** build با `git add` اضافه کن.
