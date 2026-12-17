@@ -304,7 +304,9 @@ func (s *Server) Handler() http.Handler {
 
 	// CORS wraps everything, including the MCP endpoint: a preflight carries no
 	// Authorization header, so it has to be answered before any auth runs.
-	return s.cors(s.withMCP(mux))
+	// Outside it, an early load of an address that does something is refused
+	// before anything at all runs (instant.go).
+	return refuseSpeculative(s.cors(s.withMCP(mux)))
 }
 
 // withMCP puts the MCP endpoint in front of the mux rather than on it.

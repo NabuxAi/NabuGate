@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { viewTransition } from './viewTransition.js';
 import { useTheme } from './useTheme.js';
 import { getLang, stripLangPrefix, useI18n, useT } from './i18n/index.jsx';
 import { NAV_T, navGroups } from './nav.js';
@@ -81,8 +83,18 @@ export default function App() {
   // Braces: refresh returns a promise, which React would take for a cleanup.
   useEffect(() => { refresh(); }, []);
 
+  // Every view change arrives here: the sidebar's pushState (navigate) and the
+  // back button alike. A new view crossfades in; a popstate that leaves the
+  // view as it was — a jump to a heading in the docs, a changed query — is
+  // not a page change and does not.
+  const shown = useRef(view);
+  shown.current = view;
   useEffect(() => {
-    const onPopState = () => setView(viewFromPath());
+    const onPopState = () => {
+      const next = viewFromPath();
+      if (next === shown.current) return;
+      viewTransition(() => flushSync(() => setView(next)));
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);

@@ -78,8 +78,26 @@ func newStaticSite(assets fs.FS) (*staticSite, error) {
 	if err != nil {
 		return nil, err
 	}
-	if s.files["index.html"] == nil {
+	shell := s.files["index.html"]
+	if shell == nil {
 		return nil, fs.ErrNotExist
+	}
+	// Every page is this one document, so the speculation rules (instant.go)
+	// are written into it once, here, and reach every shell the server sends.
+	// The build's compressed copies were made without them: gzip is redone,
+	// and Brotli, which the standard library lacks, is dropped for this one
+	// file of a few kilobytes.
+	if body := withInstantPages(shell.body); !bytes.Equal(body, shell.body) {
+		sum := sha256.Sum256(body)
+		shell.body = body
+		shell.etag = `"` + hex.EncodeToString(sum[:12]) + `"`
+		shell.br, shell.gz = nil, nil
+		var buf bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+		_, _ = zw.Write(body)
+		if zw.Close() == nil && buf.Len() < len(body) {
+			shell.gz = buf.Bytes()
+		}
 	}
 	return s, nil
 }
