@@ -33,3 +33,10 @@ func TestMotionKeyPrefixKeepsSurfacesApart(t *testing.T) {
  if motionKeyPrefix("42","anything-else")!=web{t.Fatal("an unknown surface is the web studio, as before")}
  if web!="nabumotion-auto-"+web[len("nabumotion-auto-"):]{t.Fatal("the web prefix must stay as it was, so existing keys are still found")}
 }
+
+func TestMotionKeyCurrentFollowsTheAllowList(t *testing.T) {
+ old:=[]string{"nabu-parspack","nabu-qwen","nabu-fast","nabu-voice-gemini","nabu-voice-fast","nabu-voice-fa","nabu-voice-fa-fast"}
+ if motionKeyCurrent(old){t.Fatal("a key minted before nabu-smart was added must be replaced, or the desktop app never reaches it")}
+ if !motionKeyCurrent(motionAllow){t.Fatal("a key minted now is current")}
+ if !motionKeyCurrent(append([]string{"nabu-extra"},motionAllow...)){t.Fatal("more than the list is still current")}
+}
