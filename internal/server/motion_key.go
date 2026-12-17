@@ -46,6 +46,18 @@ func motionProfile(ctx context.Context, issuer, access string) (motionIdentity,e
  return p,nil
 }
 
+// motionKeyPrefix names the keys this integration mints for one account on one
+// surface. The web studio and the desktop app sign in with the same client, and
+// a new key retires the older ones of its prefix, so each surface has its own:
+// signing in on the desktop must not switch off the key the web studio holds,
+// and the other way round. Spend is charged to the owner either way.
+func motionKeyPrefix(subject, surface string) string {
+ hash:=sha256.Sum256([]byte("nabuauth:motion:"+subject))
+ kind:="nabumotion-auto-"
+ if surface=="desktop"{kind="nabumotion-desktop-auto-"}
+ return kind+hex.EncodeToString(hash[:12])+"-"
+}
+
 func (s *Server) motionProjectKey(w http.ResponseWriter,r *http.Request){
  w.Header().Set("Cache-Control","no-store")
  if s.admin==nil{writeError(w,503,"account service unavailable");return}
@@ -53,10 +65,9 @@ func (s *Server) motionProjectKey(w http.ResponseWriter,r *http.Request){
  if !strings.HasPrefix(auth,"Bearer ")||len(auth)>8192{writeError(w,401,"NabuMotion access token required");return}
  p,err:=motionProfile(r.Context(),"https://auth.nabuxai.com",strings.TrimPrefix(auth,"Bearer "))
  if err!=nil{writeError(w,401,"verified NabuMotion account required");return}
- var input struct{ Existing string `json:"existing_key"` }
+ var input struct{ Existing string `json:"existing_key"`; Surface string `json:"surface"` }
  if err=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096)).Decode(&input);err!=nil{writeError(w,400,"invalid request");return}
- hash:=sha256.Sum256([]byte("nabuauth:motion:"+p.Subject))
- prefix:="nabumotion-auto-"+hex.EncodeToString(hash[:12])+"-"
+ prefix:=motionKeyPrefix(p.Subject,input.Surface)
  motionKeyMu.Lock();defer motionKeyMu.Unlock()
  if _,err=s.admin.EnsureUser(p.Email,p.Name);err!=nil{writeError(w,400,"account cannot be provisioned");return}
  if t,ok:=s.admin.Lookup(input.Existing);ok&&t.Owner==p.Email&&strings.HasPrefix(t.Name,prefix)&&!t.Disabled{

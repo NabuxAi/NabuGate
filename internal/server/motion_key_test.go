@@ -3,6 +3,7 @@ import (
  "context"
  "net/http"
  "net/http/httptest"
+ "strings"
  "testing"
 )
 func TestMotionIdentityBoundToVerifiedAccount(t *testing.T) {
@@ -22,4 +23,13 @@ func TestMotionIdentityBoundToVerifiedAccount(t *testing.T) {
  if (err==nil)!=tc.ok{t.Fatalf("profile success=%v expected %v",err==nil,tc.ok)}
  if tc.ok&&p.Email!="alice@example.com"{t.Fatal("email must be normalized")}
  })}
+}
+
+func TestMotionKeyPrefixKeepsSurfacesApart(t *testing.T) {
+ web,desktop,other:=motionKeyPrefix("42",""),motionKeyPrefix("42","desktop"),motionKeyPrefix("43","desktop")
+ if web==desktop{t.Fatal("web and desktop keys of one account must not share a prefix, or each sign-in retires the other's key")}
+ if strings.HasPrefix(desktop,web)||strings.HasPrefix(web,desktop){t.Fatal("one prefix must not contain the other: rotation matches by prefix")}
+ if desktop==other{t.Fatal("two accounts must not share a prefix")}
+ if motionKeyPrefix("42","anything-else")!=web{t.Fatal("an unknown surface is the web studio, as before")}
+ if web!="nabumotion-auto-"+web[len("nabumotion-auto-"):]{t.Fatal("the web prefix must stay as it was, so existing keys are still found")}
 }
