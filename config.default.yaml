@@ -891,7 +891,8 @@ providers:
     base_url: "${GAMMA_BASE_URL}"
     api_key_env: "GAMMA_API_KEY"
 
-  # Self-hosted Whisper (see docker-compose.yml). Keyless, like Ollama: it is
+  # Self-hosted Whisper (run your own; the compose files no longer start one).
+  # Keyless, like Ollama: it is
   # enabled purely by having a base_url, and skipped when WHISPER_BASE_URL is
   # blank.
   whisper:
@@ -2138,10 +2139,20 @@ models:
       provider: ollama
       model: "qwen3.5:4b"
 
+  # Titles, triage, one-line answers. The local model leads where one is running
+  # (LLAMACPP_BASE_URL set); our own deployment has none since 2026-12-22, so the
+  # cheapest hosted rungs answer. Without them the alias would have no provider.
   nabu-tiny:
     primary:
       provider: llamacpp
       model: "qwen-local"
+    fallback:
+      - provider: gemini-openai
+        model: "gemini-2.5-flash-lite"
+      - provider: gemini-openai2
+        model: "gemini-2.5-flash-lite"
+      - provider: cloudflare
+        model: "@cf/meta/llama-3.1-8b-instruct"
 
   # Google's 3.1 flash-lite. Probed against the live API 2026-07-30: the model
   # answers, and both the preview id and a stable `gemini-3.1-flash-lite` exist.
