@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"nabugate/internal/policy"
 	"os"
 	"path/filepath"
 	"sort"
@@ -125,6 +126,7 @@ type Token struct {
 	AllowedOrigins []string `json:"allowed_origins"`
 	Owner          string   `json:"owner,omitempty"`
 	Providers      []string `json:"providers,omitempty"`
+	RoutingProfile string   `json:"routing_profile,omitempty"`
 
 	Workspace        string  `json:"workspace,omitempty"`
 	StudioTeamID     string  `json:"studio_team_id,omitempty"`
@@ -672,7 +674,15 @@ func (s *Store) purgeExpiredLocked() {
 // NewToken mints a project key. The secret is returned once and never stored;
 // only its SHA-256 and a short prefix are kept, so the file cannot be used to
 // impersonate a project.
-func (s *Store) NewToken(name string, allow []string, rateLimit int, origins []string, owner string, providers []string) (Token, string, error) {
+func (s *Store) NewToken(name string, allow []string, rateLimit int, origins []string, owner string, providers []string, profiles ...string) (Token, string, error) {
+	profile := ""
+	if len(profiles) > 0 {
+		profile = profiles[0]
+	}
+	profile, err := policy.RoutingProfile(profile)
+	if err != nil {
+		return Token{}, "", err
+	}
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return Token{}, "", errors.New("a project name is required")
@@ -717,6 +727,7 @@ func (s *Store) NewToken(name string, allow []string, rateLimit int, origins []s
 		AllowedOrigins: origins,
 		Owner:          owner,
 		Providers:      providers,
+		RoutingProfile: profile,
 		CreatedAt:      time.Now().UTC(),
 	}
 	s.st.Tokens = append(s.st.Tokens, t)
@@ -1083,6 +1094,22 @@ func (s *Store) SetProviders(name string, providers []string) error {
 	for i := range s.st.Tokens {
 		if strings.EqualFold(s.st.Tokens[i].Name, name) {
 			s.st.Tokens[i].Providers = providers
+			return s.save()
+		}
+	}
+	return ErrTokenNotFound
+}
+
+func (s *Store) SetRoutingProfile(name, raw string) error {
+	profile, err := policy.RoutingProfile(raw)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.st.Tokens {
+		if strings.EqualFold(s.st.Tokens[i].Name, name) {
+			s.st.Tokens[i].RoutingProfile = profile
 			return s.save()
 		}
 	}

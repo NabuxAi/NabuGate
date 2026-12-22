@@ -27,3 +27,17 @@ test('request keeps key at same-origin fixed endpoints, returns actual metering'
   await assert.rejects(()=>studioRequest('unit-test-key','/api/admins'));
  }finally{globalThis.fetch=original}
 });
+
+test('Studio existing project uses same-origin session and never a bearer secret',async()=>{
+ const old=globalThis.fetch;
+ try {
+  let seen;
+  globalThis.fetch=async (path,options)=>{seen={path,options};return new Response(JSON.stringify({data:[]}),{status:200})};
+  await studioRequest({project:'My project / example'},'/v1/models');
+  assert.equal(seen.path,'/api/studio/gateway/v1/models');
+  assert.equal(seen.options.credentials,'same-origin');
+  assert.equal(seen.options.headers['X-Nabu-Studio-Project'],encodeURIComponent('My project / example'));
+  assert.equal(seen.options.headers.Authorization,undefined);
+  await assert.rejects(()=>studioRequest({project:'My project'},'/api/admins'));
+ }finally{globalThis.fetch=old}
+});

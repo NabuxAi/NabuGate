@@ -1,0 +1,2 @@
+web/dist/**/*.br binary
+web/dist/**/*.gz binary

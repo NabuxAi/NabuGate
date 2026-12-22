@@ -165,6 +165,10 @@ func (r *Router) attempts(ctx context.Context, targets []config.Target) []attemp
 
 	out := make([]attempt, 0, len(targets))
 	for _, t := range targets {
+		if !providerAllowed(ctx, t.Provider) {
+			out = append(out, attempt{Target: t, label: t.Provider, reason: errors.New("provider not allowed by token policy")})
+			continue
+		}
 		global, hasGlobal := r.adapters[t.Provider]
 		globalRung := attempt{Target: t, label: t.Provider}
 		switch {

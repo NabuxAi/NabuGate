@@ -355,7 +355,7 @@ func (r *Router) Aliases() []string {
 // live provider's real model name directly, callers should pre-resolve; here we
 // only handle configured aliases.
 func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatRequest) (Result, error) {
-	targets, ok := r.resolveChatTargets(alias)
+	targets, ok := r.adaptiveTargets(ctx, alias, req)
 	if !ok {
 		return Result{}, fmt.Errorf("unknown model alias %q", alias)
 	}
@@ -374,6 +374,9 @@ func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatReques
 		start := time.Now()
 		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model}, req)
 		resp, err := adapter.Chat(ctx, req)
+		if err == nil && strings.TrimSpace(resp.Content) == "" && len(resp.ToolCalls) == 0 {
+			err = errors.New("empty completion")
+		}
 		var output TraceText
 		if traceContentEnabled(ctx) && (t.Provider == "ollama" || t.Provider == "zooey_ollama") {
 			output.Append(resp.Content)
@@ -424,7 +427,7 @@ type StreamResult struct {
 // called with the chosen provider/model before each attempt so the caller can
 // emit response headers lazily on the first delta.
 func (r *Router) ChatStream(ctx context.Context, alias string, req provider.ChatRequest, onMeta func(providerName, model string), onDelta provider.DeltaFunc) (StreamResult, error) {
-	targets, ok := r.resolveChatTargets(alias)
+	targets, ok := r.adaptiveTargets(ctx, alias, req)
 	if !ok {
 		return StreamResult{}, fmt.Errorf("unknown model alias %q", alias)
 	}

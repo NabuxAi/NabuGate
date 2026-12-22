@@ -3,13 +3,16 @@
 const paths = /^\/v1\/(models|health|agents|skills|templates|chat\/completions|audio\/transcriptions|templates\/[a-zA-Z0-9_%.-]+\/run)$/;
 export async function studioRequest(key, path, { body, signal } = {}) {
   if (!paths.test(path)) throw new Error('Unsupported Studio endpoint');
-  if (!key?.trim()) throw new Error('A project API key is required');
-  const headers = { Authorization: 'Bearer ' + key.trim() };
+  const project = typeof key === 'object' ? key?.project : '';
+  const secret = typeof key === 'string' ? key.trim() : '';
+  if (!project && !secret) throw new Error('A project API key is required');
+  const headers = project ? { 'X-Nabu-Studio-Project': encodeURIComponent(project) } : { Authorization: 'Bearer ' + secret };
+  const target = project ? '/api/studio/gateway' + path : path;
   const form = body instanceof FormData;
   if (body != null && !form) headers['Content-Type'] = 'application/json';
   const start = performance.now();
-  const res = await fetch(path, {
-    method: body == null ? 'GET' : 'POST', credentials: 'omit',
+  const res = await fetch(target, {
+    method: body == null ? 'GET' : 'POST', credentials: project ? 'same-origin' : 'omit',
     redirect: 'error', cache: 'no-store', headers, signal,
     ...(body != null ? { body: form ? body : JSON.stringify(body) } : {}),
   });
