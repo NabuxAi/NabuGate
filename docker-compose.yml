@@ -6,6 +6,9 @@ services:
       dockerfile: Dockerfile
     environment:
       - NABU_CONFIG=/app/config.yaml
+      - NABU_ROUTING_OVERLAY=/data/routing-overrides.yaml
+      - LITELLM_BASE_URL=${LITELLM_BASE_URL:-}
+      - LITELLM_API_KEY=${LITELLM_API_KEY:-}
       # The image already bakes a secret-free default config, so you do NOT need
       # to provide a config to boot. Set NABU_API_KEY (below) + a provider key
       # and it works out of the box. Override the routing only if you need to:

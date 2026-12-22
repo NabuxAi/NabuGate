@@ -5,6 +5,7 @@ import * as api from '../api.js';
 import { fmtInt, usd, useT } from '../i18n/index.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import Icon from '../components/Icon.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 const T = {
   fa: {
@@ -37,6 +38,10 @@ const T = {
     providersHint: 'خالی یعنی همه. نام پروایدرها با فاصله یا ویرگول.',
     origins: 'مبدأ مجاز',
     originsHint: 'خالی یعنی هرجا. برای کلیدی که داخل یک وب‌اپ می‌نشیند پرش کن — آنجا کلید قابل مخفی‌ماندن نیست.',
+    routing: 'اولویت مسیریابی',
+    speed: 'سرعت',
+    balanced: 'متعادل',
+    quality: 'کیفیت',
     rate: 'سقف نرخ (در دقیقه)',
     rateHint: '۰ یعنی بی‌حد.',
     cancel: 'انصراف',
@@ -81,6 +86,10 @@ const T = {
     providersHint: 'Empty means all. Provider names, separated by spaces or commas.',
     origins: 'Allowed origins',
     originsHint: 'Empty means anywhere. Fill it in for a key that lives inside a web app — a key cannot stay hidden there.',
+    routing: 'Routing preference',
+    speed: 'Speed',
+    balanced: 'Balanced',
+    quality: 'Quality',
     rate: 'Rate limit (per minute)',
     rateHint: '0 means unlimited.',
     cancel: 'Cancel',
@@ -280,6 +289,7 @@ function CreateDialog({ onClose, onCreated }) {
   const [origins, setOrigins] = useState('');
   const [providers, setProviders] = useState('');
   const [rate, setRate] = useState(120);
+  const [routingProfile, setRoutingProfile] = useState('balanced');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -296,6 +306,7 @@ function CreateDialog({ onClose, onCreated }) {
         rateLimit: Number(rate) || 0,
         allowedOrigins: split(origins),
         providers: split(providers),
+        routingProfile,
       });
       onCreated(r);
     } catch (err) {
@@ -306,7 +317,7 @@ function CreateDialog({ onClose, onCreated }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <ModalBackdrop onClick={onClose}>
       <form className="modal card" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h3>{t('createTitle')}</h3>
 
@@ -340,6 +351,13 @@ function CreateDialog({ onClose, onCreated }) {
           <span className="signin-hint">{t('rateHint')}</span>
         </label>
 
+        <label className="signin-field">
+          {t('routing')}
+          <select value={routingProfile} onChange={(e) => setRoutingProfile(e.target.value)}>
+            {['speed','balanced','quality'].map((v) => <option value={v} key={v}>{t(v)}</option>)}
+          </select>
+        </label>
+
         {error && <p className="signin-error">{error}</p>}
 
         <div className="modal-actions">
@@ -347,7 +365,7 @@ function CreateDialog({ onClose, onCreated }) {
           <button className="btn btn-primary" disabled={busy}>{busy ? '…' : t('create')}</button>
         </div>
       </form>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -355,7 +373,7 @@ function MintedDialog({ minted, onClose }) {
   const t = useT(T);
   const [copied, setCopied] = useState(false);
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <ModalBackdrop onClick={onClose}>
       <div className="modal card" onClick={(e) => e.stopPropagation()}>
         <h3>{t('mintedTitle', { name: minted.token?.name ?? '' })}</h3>
         <p className="signin-note">{t('mintedNote')}</p>
@@ -373,7 +391,7 @@ function MintedDialog({ minted, onClose }) {
           <button className="btn btn-primary" onClick={onClose}>{t('close')}</button>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -382,6 +400,7 @@ function EditDialog({ token, onClose, onSaved }) {
   const t = useT(T);
   const [origins, setOrigins] = useState((token.allowed_origins || []).join(', '));
   const [providers, setProviders] = useState((token.providers || []).join(', '));
+  const [routingProfile, setRoutingProfile] = useState(token.routing_profile || 'balanced');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -392,7 +411,7 @@ function EditDialog({ token, onClose, onSaved }) {
     setBusy(true);
     setError(null);
     try {
-      await api.patchToken(token.name, split(origins), split(providers));
+      await api.patchToken(token.name, split(origins), split(providers), routingProfile);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -402,7 +421,7 @@ function EditDialog({ token, onClose, onSaved }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <ModalBackdrop onClick={onClose}>
       <form className="modal card" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <h3>{t('editTitle', { name: token.name })}</h3>
 
@@ -418,6 +437,13 @@ function EditDialog({ token, onClose, onSaved }) {
           <span className="signin-hint">{t('originsHintShort')}</span>
         </label>
 
+        <label className="signin-field">
+          {t('routing')}
+          <select value={routingProfile} onChange={(e) => setRoutingProfile(e.target.value)}>
+            {['speed','balanced','quality'].map((v) => <option value={v} key={v}>{t(v)}</option>)}
+          </select>
+        </label>
+
         {error && <p className="signin-error">{error}</p>}
 
         <div className="modal-actions">
@@ -425,6 +451,6 @@ function EditDialog({ token, onClose, onSaved }) {
           <button className="btn btn-primary" disabled={busy}>{busy ? '…' : t('save')}</button>
         </div>
       </form>
-    </div>
+    </ModalBackdrop>
   );
 }

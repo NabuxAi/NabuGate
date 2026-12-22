@@ -4,6 +4,7 @@ import * as api from '../api.js';
 import { SkeletonCards } from '../components/Skeleton.jsx';
 import Icon from '../components/Icon.jsx';
 import { fmtDate, usd, useT } from '../i18n/index.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 const T = {
   fa: {
@@ -209,7 +210,7 @@ function AliasDialog({ alias, voices, onClose, onSaved }) {
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('dialogTitle', { alias: alias.alias })}>
+    <ModalBackdrop role="dialog" aria-modal="true" aria-label={t('dialogTitle', { alias: alias.alias })}>
       <div className="card modal glass-card" style={{ maxWidth: 560 }}>
         <h3 style={{ borderBottom: '1px solid var(--ng-border-faint)', paddingBottom: 16, marginBottom: 20 }}>
           {t('dialogTitle', { alias: '' })}<span dir="ltr">{alias.alias}</span>
@@ -276,7 +277,7 @@ function AliasDialog({ alias, voices, onClose, onSaved }) {
           </div>
         </form>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 

@@ -23,6 +23,7 @@ import (
 	"nabugate/internal/config"
 	"nabugate/internal/flow"
 	"nabugate/internal/mcp"
+	"nabugate/internal/mcpclient"
 	"nabugate/internal/memory"
 	"nabugate/internal/nabupay"
 	"nabugate/internal/photos"
@@ -44,11 +45,12 @@ const maxRequestBytes = 16 << 20 // 16 MiB
 // Server wires the router, auth, policy, usage tracking and sub-agents into an
 // http.Handler.
 type Server struct {
-	router *router.Router
-	policy *policy.Enforcer
-	usage  *usage.Tracker
-	agents *agent.Registry
-	flows  *flow.Registry // nil = no flows configured
+	remoteMCP map[string]mcpclient.Server
+	router    *router.Router
+	policy    *policy.Enforcer
+	usage     *usage.Tracker
+	agents    *agent.Registry
+	flows     *flow.Registry // nil = no flows configured
 	// presets are the skills and templates (see presets.go); nil = none.
 	presets *preset.Registry
 	photos  *photos.Client // nil = photo proxy disabled
@@ -235,6 +237,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("POST /v1/integrations/nabumotion/key", s.motionProjectKey)
 	mux.HandleFunc("GET /v1/models", s.auth(s.handleModels))
+	mux.HandleFunc("GET /v1/mcp/{server}/tools", s.auth(s.remoteMCPTools))
+	mux.HandleFunc("POST /v1/mcp/{server}/call", s.auth(s.remoteMCPCall))
 	mux.HandleFunc("GET /v1/agents", s.auth(s.handleAgents))
 	mux.HandleFunc("GET /v1/skills", s.auth(s.handleSkills))
 	mux.HandleFunc("GET /v1/templates", s.auth(s.handleTemplates))
@@ -961,6 +965,17 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	delete(raw, "nabu_skills")
+
+	// Gateway-only preferences must never be forwarded to an upstream.
+	prefs, err := routingPreferences(r, raw)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	r = r.WithContext(router.WithRoutingPreferences(r.Context(), prefs))
+	delete(raw, "nabu_routing")
+	delete(raw, "nabu_importance")
+	delete(raw, "nabu_allow_paid_fallback")
 
 	// Typed fields are used by the non-OpenAI adapters (Anthropic, Gemini); the
 	// OpenAI-wire adapter forwards the raw body directly.
@@ -1712,132 +1727,154 @@ func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 // is a video. The cap still bounds a slow upload — it does not buffer it.
 func (s *Server) authWithLimit(limit int64, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// Cap the body before any handler reads it (bounds memory / slow-loris).
-		if limit <= 0 {
-			limit = maxRequestBytes
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, limit)
-		// Caller-supplied upstream credentials ride on every request, whether or
-		// not this deployment enforces its own keys.
-		keyCtx, _ := withCallerKeys(r.Context(), r)
-		r = r.WithContext(keyCtx)
-		if !s.authEnforced() {
-			next(w, s.withQwenTrace(r))
-			return
-		}
-		token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-		// Anthropic SDKs normally send x-api-key rather than Authorization.
-		// Accept that form ONLY on the native Messages endpoint. Console keys,
-		// owner policies and metering are unchanged.
-		if token == "" && (r.URL.Path == "/v1/messages" || r.URL.Path == "/v1/messages/count_tokens") {
-			token = strings.TrimSpace(r.Header.Get("x-api-key"))
-		}
+		s.serveAuthorized(w, r, limit, next, nil)
+	}
+}
 
-		// owner stays empty for a key baked into the deployment's config. Only
-		// a console-minted token belongs to a person, and only a person has
-		// stored credentials or access grants — which is what keeps every
-		// existing internal integration untouched by both.
-		var owner string
-		pol, ok := s.policy.Lookup(token)
-		if !ok {
-			// Not in the baked config — try the tokens minted from the console.
-			// Config keys are checked first so a deployment's declared keys can
-			// never be shadowed by something added at runtime.
-			if t, found := s.lookupConsoleToken(token); found {
-				if !originAllowed(t.AllowedOrigins, r) {
-					s.admin.RecordDenied(t.Name)
-					s.requests.Add(adminstore.RequestEntry{
-						Project: t.Name, Denied: true,
-						Reason: "origin not permitted for this key",
-					})
-					s.log.Warn("origin refused", "project", t.Name,
-						"origin", requestOriginHost(r), "allowed", t.AllowedOrigins)
-					writeError(w, http.StatusForbidden, "this key is not permitted from this origin")
-					return
-				}
-				if t.Owner != "" && s.admin.GetUser(t.Owner) == nil {
-					// The account the key bills is gone. Serving it would be
-					// serving a key nobody pays for.
-					s.admin.RecordDenied(t.Name)
-					writeError(w, http.StatusForbidden, "the account this key belongs to no longer exists")
-					return
-				}
-				// Budgets are admission thresholds on recorded gateway spend.
-				// Read-only discovery remains available when a threshold is reached.
-				if t.Owner != "" && r.Method == http.MethodPost && s.admin.ProjectBudgetReached(t.Hash, time.Now().UTC()) {
-					s.admin.RecordDenied(t.Name)
-					s.requests.Add(adminstore.RequestEntry{Project: t.Name, Denied: true, Reason: "project budget reached"})
-					writeError(w, http.StatusPaymentRequired, "project budget reached: review the daily or monthly budget in Studio")
-					return
-				}
-				if t.Owner != "" {
-					if u := s.admin.GetUser(t.Owner); u != nil {
-						if u.Balance <= 0 {
-							s.admin.RecordDenied(t.Name)
-							s.requests.Add(adminstore.RequestEntry{
-								Project: t.Name, Denied: true,
-								Reason: "insufficient balance",
-							})
-							s.log.Warn("insufficient balance", "project", t.Name, "owner", t.Owner, "balance", u.Balance)
-							writeError(w, http.StatusPaymentRequired, "insufficient balance: top up your NabuGate account to keep this key working")
-							return
-						}
-						// A hard 402 should never be the first thing a customer hears
-						// about their balance. Every metered response carries what is
-						// left, and a warning header once it drops under the threshold,
-						// so a caller can alert or top up before requests start failing.
-						w.Header().Set("X-Nabu-Balance-USD", strconv.FormatFloat(u.Balance, 'f', 4, 64))
-						if u.Balance < lowBalanceUSD {
-							w.Header().Set("X-Nabu-Balance-Warning", "low")
-						}
+// serveAuthorized shares the same origin, ownership, budget, rate, balance
+// and provider policy checks between bearer authentication and the Studio's
+// authenticated owner-only project selection. selected is never populated
+// from an unverified request.
+func (s *Server) serveAuthorized(w http.ResponseWriter, r *http.Request, limit int64, next http.HandlerFunc, selected *adminstore.Token) {
+	// Cap the body before any handler reads it (bounds memory / slow-loris).
+	if limit <= 0 {
+		limit = maxRequestBytes
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	// Caller-supplied upstream credentials ride on every request, whether or
+	// not this deployment enforces its own keys.
+	keyCtx, _ := withCallerKeys(r.Context(), r)
+	r = r.WithContext(keyCtx)
+	if selected == nil && !s.authEnforced() {
+		next(w, s.withQwenTrace(r))
+		return
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+	// Anthropic SDKs normally send x-api-key rather than Authorization.
+	// Accept that form ONLY on the native Messages endpoint. Console keys,
+	// owner policies and metering are unchanged.
+	if token == "" && (r.URL.Path == "/v1/messages" || r.URL.Path == "/v1/messages/count_tokens") {
+		token = strings.TrimSpace(r.Header.Get("x-api-key"))
+	}
+
+	// owner stays empty for a key baked into the deployment's config. Only
+	// a console-minted token belongs to a person, and only a person has
+	// stored credentials or access grants — which is what keeps every
+	// existing internal integration untouched by both.
+	var owner string
+	var pol policy.Policy
+	var ok bool
+	if selected == nil {
+		pol, ok = s.policy.Lookup(token)
+	}
+	if !ok {
+		// Not in the baked config — try the tokens minted from the console.
+		// Config keys are checked first so a deployment's declared keys can
+		// never be shadowed by something added at runtime.
+		var t adminstore.Token
+		var found bool
+		if selected != nil {
+			t, found = *selected, true
+		} else {
+			t, found = s.lookupConsoleToken(token)
+		}
+		if found {
+			if !originAllowed(t.AllowedOrigins, r) {
+				s.admin.RecordDenied(t.Name)
+				s.requests.Add(adminstore.RequestEntry{
+					Project: t.Name, Denied: true,
+					Reason: "origin not permitted for this key",
+				})
+				s.log.Warn("origin refused", "project", t.Name,
+					"origin", requestOriginHost(r), "allowed", t.AllowedOrigins)
+				writeError(w, http.StatusForbidden, "this key is not permitted from this origin")
+				return
+			}
+			if t.Owner != "" && s.admin.GetUser(t.Owner) == nil {
+				// The account the key bills is gone. Serving it would be
+				// serving a key nobody pays for.
+				s.admin.RecordDenied(t.Name)
+				writeError(w, http.StatusForbidden, "the account this key belongs to no longer exists")
+				return
+			}
+			// Budgets are admission thresholds on recorded gateway spend.
+			// Read-only discovery remains available when a threshold is reached.
+			if t.Owner != "" && r.Method == http.MethodPost && s.admin.ProjectBudgetReached(t.Hash, time.Now().UTC()) {
+				s.admin.RecordDenied(t.Name)
+				s.requests.Add(adminstore.RequestEntry{Project: t.Name, Denied: true, Reason: "project budget reached"})
+				writeError(w, http.StatusPaymentRequired, "project budget reached: review the daily or monthly budget in Studio")
+				return
+			}
+			if t.Owner != "" {
+				if u := s.admin.GetUser(t.Owner); u != nil {
+					if u.Balance <= 0 {
+						s.admin.RecordDenied(t.Name)
+						s.requests.Add(adminstore.RequestEntry{
+							Project: t.Name, Denied: true,
+							Reason: "insufficient balance",
+						})
+						s.log.Warn("insufficient balance", "project", t.Name, "owner", t.Owner, "balance", u.Balance)
+						writeError(w, http.StatusPaymentRequired, "insufficient balance: top up your NabuGate account to keep this key working")
+						return
+					}
+					// A hard 402 should never be the first thing a customer hears
+					// about their balance. Every metered response carries what is
+					// left, and a warning header once it drops under the threshold,
+					// so a caller can alert or top up before requests start failing.
+					w.Header().Set("X-Nabu-Balance-USD", strconv.FormatFloat(u.Balance, 'f', 4, 64))
+					if u.Balance < lowBalanceUSD {
+						w.Header().Set("X-Nabu-Balance-Warning", "low")
 					}
 				}
-				pol = policy.Policy{Project: t.Name, Allow: t.Allow, RateLimit: t.RateLimit, Providers: t.Providers}
-				owner = t.Owner
-				ok = true
 			}
+			pol = policy.Policy{Project: t.Name, Allow: t.Allow, RateLimit: t.RateLimit, Providers: t.Providers, RoutingProfile: t.RoutingProfile}
+			owner = t.Owner
+			ok = true
 		}
-		if !ok {
-			if s.admin != nil {
-				s.admin.RecordDenied("(unknown)")
-			}
-			writeError(w, http.StatusUnauthorized, "invalid or missing API key")
-			return
-		}
-		limited := !s.policy.RateOK(token)
-		if !limited && !isConfigKey(s, token) {
-			// A console token's limit lives in the admin store, which the
-			// enforcer was never configured with; it used to be ignored.
-			limited = !s.policy.RateOKLimit(pol.Project, pol.RateLimit)
-		}
-		if limited {
-			s.requests.Add(adminstore.RequestEntry{
-				Project: pol.Project, Denied: true,
-				Reason: "rate limit exceeded",
-			})
-			w.Header().Set("Retry-After", "1")
-			writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
-			return
-		}
-		if owner != "" && !spendsOwnKeysOnly(callerKeysFrom(r)) {
-			if u := s.admin.GetUser(owner); u != nil {
-				if !s.reserved.hold(owner, u.Balance) {
-					s.requests.Add(adminstore.RequestEntry{
-						Project: pol.Project, Denied: true,
-						Reason: "balance held by requests in flight",
-					})
-					w.Header().Set("Retry-After", "1")
-					writeError(w, http.StatusPaymentRequired, "insufficient balance for another concurrent request: wait for the running ones to finish, or top up")
-					return
-				}
-				defer s.reserved.release(owner)
-			}
-		}
-		ctx := context.WithValue(r.Context(), policyCtxKey{}, pol)
-		ctx = context.WithValue(ctx, router.AllowedProvidersCtxKey{}, pol.Providers)
-		ctx = s.withOwnerCredentials(ctx, owner)
-		next(w, s.withQwenTrace(r.WithContext(ctx)))
 	}
+	if !ok {
+		if s.admin != nil {
+			s.admin.RecordDenied("(unknown)")
+		}
+		writeError(w, http.StatusUnauthorized, "invalid or missing API key")
+		return
+	}
+	limited := false
+	if selected == nil {
+		limited = !s.policy.RateOK(token)
+	}
+	if !limited && (selected != nil || !isConfigKey(s, token)) {
+		// A console token's limit lives in the admin store, which the
+		// enforcer was never configured with; it used to be ignored.
+		limited = !s.policy.RateOKLimit(pol.Project, pol.RateLimit)
+	}
+	if limited {
+		s.requests.Add(adminstore.RequestEntry{
+			Project: pol.Project, Denied: true,
+			Reason: "rate limit exceeded",
+		})
+		w.Header().Set("Retry-After", "1")
+		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
+		return
+	}
+	if owner != "" && !spendsOwnKeysOnly(callerKeysFrom(r)) {
+		if u := s.admin.GetUser(owner); u != nil {
+			if !s.reserved.hold(owner, u.Balance) {
+				s.requests.Add(adminstore.RequestEntry{
+					Project: pol.Project, Denied: true,
+					Reason: "balance held by requests in flight",
+				})
+				w.Header().Set("Retry-After", "1")
+				writeError(w, http.StatusPaymentRequired, "insufficient balance for another concurrent request: wait for the running ones to finish, or top up")
+				return
+			}
+			defer s.reserved.release(owner)
+		}
+	}
+	ctx := context.WithValue(r.Context(), policyCtxKey{}, pol)
+	ctx = context.WithValue(ctx, router.AllowedProvidersCtxKey{}, pol.Providers)
+	ctx = s.withOwnerCredentials(ctx, owner)
+	next(w, s.withQwenTrace(r.WithContext(ctx)))
 }
 
 // aliasAllowed reports whether the request's key may use the given alias, and

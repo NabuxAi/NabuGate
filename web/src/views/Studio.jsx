@@ -11,7 +11,7 @@ const T = {
  en: {
   title:'AI Studio', subtitle:'Experiment, manage spend, build workflows and process files using your own project key.',
   playground:'Playground', budget:'Budgets & workspace', routing:'Routing & health', workflow:'Workflow studio', documents:'Document studio', catalog:'Template catalog',
-  key:'Project API key', keyHelp:'Use a scoped key from API keys. It stays in memory until this page is closed. Runs are billed normally.',
+  key:'Project API key',existingKey:'Existing API key',newKey:'Create a new key',manualKey:'Enter a key manually',selectProject:'Select an existing project',projectName:'Project name',allowedModels:'Allowed model patterns',allowedHint:'For example nabu-* or nabu-fast, nabu-smart. The key is restricted to these patterns.',rateLimit:'Requests per minute',createAndConnect:'Create & connect',createdSecret:'New API key — copy if you need it outside Studio',secretOnce:'Shown only once. You can select this project in Studio later without entering the secret.',done:'Done',disabledKey:'Disabled',noExisting:'No active keys yet. Create one here.',refreshKeys:'Refresh keys',switchKey:'Switch key', keyHelp:'Select one of your projects or create a scoped key here. Existing keys use your signed-in session without revealing the secret. Runs are billed to the selected project.',
   connect:'Connect key', clearKey:'Disconnect', keys:'Manage API keys', connected:'Key connected', choose:'Select a model', primary:'Model', compare:'Compare model', noCompare:'No second model',
   prompt:'Your prompt', system:'Optional instructions', run:'Run', running:'Running…', reset:'Clear results', maxTokens:'Max output tokens', inputTokens:'Estimated input tokens', outputTokens:'Estimated output tokens',
   estimate:'Configured list-price estimate', estimateNote:'Range over configured routes. Actual price, markup, token count and fallback can differ. Unpriced routes are not estimated.',
@@ -30,7 +30,7 @@ const T = {
  fa: {
   title:'استودیوی هوش مصنوعی', subtitle:'آزمایش مدل‌ها، مدیریت هزینه، ساخت گردش‌کار و پردازش فایل با کلید پروژه خودتان.',
   playground:'محیط آزمایش', budget:'بودجه و فضای کاری', routing:'مسیریابی و سلامت', workflow:'استودیوی گردش‌کار', documents:'استودیوی اسناد', catalog:'کاتالوگ تمپلیت',
-  key:'کلید API پروژه', keyHelp:'از کلید محدود پروژه در بخش کلیدهای API استفاده کنید. کلید فقط تا زمان باز بودن صفحه در حافظه می‌ماند. اجراها طبق تعرفه محاسبه می‌شوند.',
+  key:'کلید API پروژه',existingKey:'استفاده از کلید موجود',newKey:'ساخت کلید جدید',manualKey:'وارد کردن دستی کلید',selectProject:'انتخاب پروژه موجود',projectName:'نام پروژه',allowedModels:'الگوهای مدل مجاز',allowedHint:'مثلاً nabu-* یا nabu-fast, nabu-smart. دسترسی کلید به همین الگوها محدود است.',rateLimit:'درخواست در دقیقه',createAndConnect:'ساخت و اتصال',createdSecret:'کلید API جدید — برای استفاده خارج از استودیو کپی کنید',secretOnce:'فقط همین یک بار نمایش داده می‌شود. بعداً می‌توانید پروژه را بدون وارد کردن کلید انتخاب کنید.',done:'تمام',disabledKey:'غیرفعال',noExisting:'کلید فعالی ندارید. همین‌جا بسازید.',refreshKeys:'تازه‌سازی کلیدها',switchKey:'تغییر کلید', keyHelp:'یکی از پروژه‌های خود را انتخاب کنید یا همین‌جا کلید محدود جدید بسازید. کلیدهای موجود بدون نمایش رمز به نشست کاربر متصل می‌شوند. هزینه به پروژه انتخابی تعلق می‌گیرد.',
   connect:'اتصال کلید', clearKey:'قطع اتصال', keys:'مدیریت کلیدهای API', connected:'کلید متصل است', choose:'انتخاب مدل', primary:'مدل', compare:'مدل مقایسه', noCompare:'بدون مدل دوم',
   prompt:'درخواست شما', system:'دستور اختیاری', run:'اجرا', running:'در حال اجرا…', reset:'پاک کردن نتایج', maxTokens:'حداکثر توکن خروجی', inputTokens:'تخمین توکن ورودی', outputTokens:'تخمین توکن خروجی',
   estimate:'تخمین بر اساس تعرفه ثبت‌شده', estimateNote:'بازه تعرفه مسیرهای ثبت‌شده؛ هزینه واقعی، ضریب پلن، تعداد توکن و مسیر جایگزین ممکن است متفاوت باشد. مسیر بدون تعرفه تخمین ندارد.',
@@ -49,7 +49,7 @@ const T = {
  ar: {
   title:'استوديو الذكاء الاصطناعي', subtitle:'اختبر النماذج وأدر الإنفاق وسير العمل وعالج الملفات بمفتاح مشروعك.',
   playground:'مختبر النماذج', budget:'الميزانية ومساحة العمل', routing:'التوجيه والحالة', workflow:'استوديو سير العمل', documents:'استوديو المستندات', catalog:'كتالوج القوالب',
-  key:'مفتاح API للمشروع', keyHelp:'استخدم مفتاح مشروع محدود الصلاحيات. يبقى في الذاكرة فقط وتحتسب تكلفة الطلبات المعتادة.',
+  key:'مفتاح API للمشروع',existingKey:'استخدام مفتاح موجود',newKey:'إنشاء مفتاح جديد',manualKey:'إدخال مفتاح يدويًا',selectProject:'اختر مشروعًا موجودًا',projectName:'اسم المشروع',allowedModels:'أنماط النماذج المسموحة',allowedHint:'مثل nabu-* أو nabu-fast, nabu-smart. يقتصر المفتاح على هذه الأنماط.',rateLimit:'الطلبات في الدقيقة',createAndConnect:'إنشاء وربط',createdSecret:'مفتاح API الجديد — انسخه للاستخدام خارج الاستوديو',secretOnce:'يظهر مرة واحدة فقط. يمكنك اختيار المشروع لاحقًا دون إدخال المفتاح.',done:'تم',disabledKey:'معطل',noExisting:'لا توجد مفاتيح نشطة. أنشئ واحدًا هنا.',refreshKeys:'تحديث المفاتيح',switchKey:'تغيير المفتاح', keyHelp:'اختر مشروعك أو أنشئ مفتاحًا محدود الصلاحيات هنا. تستخدم المفاتيح الموجودة جلسة تسجيل الدخول دون كشف السر، وتُحتسب التكلفة للمشروع المحدد.',
   connect:'ربط المفتاح', clearKey:'قطع الاتصال', keys:'إدارة مفاتيح API', connected:'المفتاح متصل', choose:'اختر نموذجًا', primary:'النموذج', compare:'نموذج للمقارنة', noCompare:'بلا نموذج ثانٍ',
   prompt:'طلبك', system:'تعليمات اختيارية', run:'تشغيل', running:'جارٍ التشغيل…', reset:'مسح النتائج', maxTokens:'أقصى رموز الإخراج', inputTokens:'رموز الإدخال المقدرة', outputTokens:'رموز الإخراج المقدرة',
   estimate:'تقدير السعر المعلن', estimateNote:'نطاق أسعار المسارات المسجلة، وقد يختلف السعر الفعلي والرموز والمسار البديل.',
@@ -128,15 +128,25 @@ export default function Studio({admin=false}) {
   const [flowName,setFlowName]=useState(''),[steps,setSteps]=useState([{...initialStep}]),[source,setSource]=useState(''),[flowResults,setFlowResults]=useState([]);
   const [docMode,setDocMode]=useState('ocr'),[docModel,setDocModel]=useState(''),[file,setFile]=useState(null),[pageLimit,setPageLimit]=useState(3),[docResult,setDocResult]=useState('');
   const [templates,setTemplates]=useState([]),[q,setQ]=useState(''),[tpl,setTpl]=useState(null),[vars,setVars]=useState({}),[tplResult,setTplResult]=useState(null);
+  const [keyMode,setKeyMode]=useState('existing'),[projectRows,setProjectRows]=useState([]),[projectName,setProjectName]=useState(''),[keyListLoading,setKeyListLoading]=useState(true),[keyListError,setKeyListError]=useState('');
+  const [newName,setNewName]=useState(''),[newAllow,setNewAllow]=useState('nabu-*'),[newRate,setNewRate]=useState(60),[minted,setMinted]=useState(null);
   const active=useRef(null);
+  const mounted=useRef(true);
+  const refreshProjects=async()=>{
+    setKeyListLoading(true);setKeyListError('');
+    try{const r=await api.studioProjects();if(!mounted.current)return;const rows=r.projects||[];setProjectRows(rows);setProjectName(old=>rows.some(p=>p.name===old&&!p.disabled)?old:rows.find(p=>!p.disabled)?.name||'')}
+    catch(e){if(mounted.current)setKeyListError(e.message)}
+    finally{if(mounted.current)setKeyListLoading(false)}
+  };
+  useEffect(()=>{mounted.current=true;refreshProjects();return()=>{mounted.current=false}},[]);
   useEffect(()=>{api.aliases().then(r=>setAliases(r.aliases||[])).catch(e=>setErr(e.message));return()=>active.current?.abort()},[]);
   const byKind=useMemo(()=>Object.fromEntries(aliases.map(a=>[a.alias,a.kind])),[aliases]);
   const chatModels=useMemo(()=>models.filter(m=>!byKind[m]||['chat','models'].includes(byKind[m])),[models,byKind]);
   const audioModels=useMemo(()=>models.filter(m=>byKind[m]==='transcription'||health?.aliases?.some(a=>a.id===m&&a.kind==='transcription')),[models,byKind,health]);
   const priceRows=useMemo(()=>aliases.filter(a=>chatModels.includes(a.alias)).map(a=>({name:a.alias,range:estimateRange(a,estimateInput,estimateOutput)})).filter(x=>x.range).sort((a,b)=>a.range.max-b.range.max),[aliases,chatModels,estimateInput,estimateOutput]);
   const run=async fn=>{if(active.current)return;const ctrl=new AbortController();active.current=ctrl;setBusy(true);setErr('');try{await fn(ctrl.signal)}catch(e){if(e.name!=='AbortError')setErr(e.message)}finally{if(active.current===ctrl){active.current=null;setBusy(false)}}};
-  const connect=()=>run(async signal=>{
-    const k=keyInput.trim();if(!k)return;
+  const connectWith=async(k,signal)=>{
+    if(!k)return;
     const list=await studioRequest(k,'/v1/models',{signal});
     const hs=await studioRequest(k,'/v1/health',{signal});
     const names=[...new Set((list.data.data||[]).map(m=>m.id).filter(Boolean))];
@@ -145,8 +155,22 @@ export default function Studio({admin=false}) {
     const chosen=chats.find(m=>m==='nabu-fast')||chats[0]||names[0]||'';setModel(chosen);setOther('');setSteps([{model:chosen,instruction:''}]);setDocModel(names.includes('nabu-ocr-fa')?'nabu-ocr-fa':chosen);
     const [ts,ss]=await Promise.allSettled([studioRequest(k,'/v1/templates',{signal}),studioRequest(k,'/v1/skills',{signal})]);
     setTemplates(ts.status==='fulfilled'?ts.value.data.data||[]:[]);setSkills(ss.status==='fulfilled'?ss.value.data.data||[]:[]);setTpl(null);setSelectedSkills([]);
+  };
+  const connect=()=>run(async signal=>connectWith(keyInput.trim(),signal));
+  const connectProject=()=>run(async signal=>{if(projectName)await connectWith({project:projectName},signal)});
+  const createAndConnect=()=>run(async signal=>{
+    const name=newName.trim();
+    const allow=newAllow.split(/[\s,]+/).filter(Boolean);
+    const rate=Number(newRate);
+    if(!name||!allow.length||!Number.isInteger(rate)||rate<1||rate>600)return;
+    const created=await api.createToken({name,allow,rateLimit:rate,allowedOrigins:[],providers:[]});
+    if(!mounted.current)return;
+    const savedName=created.token?.name||name;
+    setMinted({name:savedName,secret:created.secret||''});setNewName('');setKeyMode('existing');
+    await refreshProjects();setProjectName(savedName);
+    if(!signal.aborted)await connectWith({project:savedName},signal);
   });
-  const disconnect=()=>{active.current?.abort();setKey('');setKeyInput('');setModels([]);setHealth(null);setHistory({});setResults([]);setObserved({});setRatings({});setRecent([]);setFlowResults([]);setDocResult('');setTemplates([]);setSkills([]);setTpl(null);setTplResult(null);setSelectedSkills([])};
+  const disconnect=()=>{active.current?.abort();setKey('');setKeyInput('');setModels([]);setHealth(null);setHistory({});setResults([]);setObserved({});setRatings({});setRecent([]);setFlowResults([]);setDocResult('');setTemplates([]);setSkills([]);setTpl(null);setTplResult(null);setSelectedSkills([]);setMinted(null);setKeyMode('existing');refreshProjects()};
   const chat=()=>run(async signal=>{
     const selected=[...new Set([model,other].filter(Boolean))];if(!key||!prompt.trim()||!selected.length)return;
     const out=[];const next={...history};setResults([]);
@@ -203,7 +227,13 @@ export default function Studio({admin=false}) {
     <nav className="studio-tabs" aria-label={t('title')}>{tabs.map(([id,icon])=><button key={id} type="button" className={'btn '+(tab===id?'btn-primary':'btn-outline')} aria-pressed={tab===id} onClick={()=>setTab(id)}><Icon name={icon} size={16}/>{t(id)}</button>)}</nav>
     {err&&<div className="banner-error" role="alert">{err}</div>}
     {tab!=='budget'&&<section className="card studio-form"><div className="card-head"><h3>{t('key')}</h3><button className="btn btn-ghost btn-sm" onClick={()=>navigate('tokens')}>{t('keys')}</button></div><p className="muted">{t('keyHelp')}</p>
-      {key?<div className="studio-actions"><span>{t('connected')} · {health?.project||''}</span><button className="btn btn-outline" onClick={disconnect}>{t('clearKey')}</button></div>:<form className="studio-actions" onSubmit={e=>{e.preventDefault();connect()}}><input aria-label={t('key')} className="input studio-key" type="password" autoComplete="off" spellCheck={false} value={keyInput} onChange={e=>setKeyInput(e.target.value)} placeholder="ng-…"/><button className="btn btn-primary" disabled={busy||!keyInput.trim()}>{t('connect')}</button></form>}
+      {minted&&<div className="studio-step"><h3>{t('createdSecret')}</h3><p className="muted">{t('secretOnce')}</p><input className="input" dir="ltr" aria-label={t('createdSecret')} readOnly value={minted.secret}/><div className="studio-actions"><button className="btn btn-outline" type="button" onClick={()=>navigator.clipboard?.writeText(minted.secret)}>{t('copy')}</button><button className="btn btn-outline" type="button" onClick={()=>setMinted(null)}>{t('done')}</button></div></div>}
+      {key?<div className="studio-actions"><Icon name="check" size={16}/><span>{t('connected')} · {health?.project||key?.project||''}</span><button className="btn btn-outline" disabled={busy} onClick={disconnect}>{t('switchKey')}</button></div>:<>
+        <div className="studio-actions" role="group" aria-label={t('key')}>{[['existing','existingKey'],['new','newKey'],['manual','manualKey']].map(([mode,label])=><button type="button" key={mode} className={'btn '+(keyMode===mode?'btn-primary':'btn-outline')} aria-pressed={keyMode===mode} disabled={busy} onClick={()=>setKeyMode(mode)}>{t(label)}</button>)}</div>
+        {keyMode==='existing'&&<><form className="studio-actions" onSubmit={e=>{e.preventDefault();connectProject()}}><select className="input studio-key" aria-label={t('selectProject')} value={projectName} disabled={busy||keyListLoading} onChange={e=>setProjectName(e.target.value)}><option value="">{t('selectProject')}</option>{projectRows.map(p=><option key={p.name} value={p.name} disabled={p.disabled}>{p.name} · {p.prefix||''}{p.disabled?' · '+t('disabledKey'):''}</option>)}</select><button className="btn btn-primary" disabled={busy||keyListLoading||!projectRows.some(p=>p.name===projectName&&!p.disabled)}>{t('connect')}</button><button type="button" className="btn btn-outline" disabled={busy||keyListLoading} onClick={refreshProjects}>{t('refreshKeys')}</button></form>{keyListError&&<p className="banner-error" role="alert">{keyListError}</p>}{!keyListLoading&&!keyListError&&!projectRows.some(p=>!p.disabled)&&<p className="muted">{t('noExisting')}</p>}</>}
+        {keyMode==='new'&&<form className="studio-form" onSubmit={e=>{e.preventDefault();createAndConnect()}}><div className="studio-grid"><label>{t('projectName')}<input className="input" required maxLength={100} value={newName} onChange={e=>setNewName(e.target.value)}/></label><label>{t('rateLimit')}<input className="input" type="number" min="1" max="600" step="1" required value={newRate} onChange={e=>setNewRate(e.target.value)}/></label></div><label>{t('allowedModels')}<input className="input" required dir="ltr" maxLength={2000} value={newAllow} onChange={e=>setNewAllow(e.target.value)}/></label><p className="muted">{t('allowedHint')}</p><button className="btn btn-primary" disabled={busy||!newName.trim()||!newAllow.trim()}>{t('createAndConnect')}</button></form>}
+        {keyMode==='manual'&&<form className="studio-actions" onSubmit={e=>{e.preventDefault();connect()}}><input aria-label={t('key')} className="input studio-key" type="password" autoComplete="off" spellCheck={false} value={keyInput} onChange={e=>setKeyInput(e.target.value)} placeholder="ng-…"/><button className="btn btn-primary" disabled={busy||!keyInput.trim()}>{t('connect')}</button></form>}
+      </>}
       {busy&&<button className="btn btn-outline btn-sm" onClick={()=>active.current?.abort()}>{t('cancel')}</button>}
     </section>}
     {tab==='playground'&&<><form className="card studio-form" onSubmit={e=>{e.preventDefault();chat()}}><div className="studio-grid">

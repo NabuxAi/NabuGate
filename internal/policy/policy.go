@@ -13,20 +13,22 @@ import (
 
 // KeyConfig is the rich form of an API key in the config file.
 type KeyConfig struct {
-	Key       string   `yaml:"key"`
-	Project   string   `yaml:"project"`
-	Allow     []string `yaml:"allow"`      // alias globs; "*" (or empty) allows all
-	RateLimit int      `yaml:"rate_limit"` // requests per minute; 0 = unlimited
-	Providers []string `yaml:"providers"`
+	Key            string   `yaml:"key"`
+	Project        string   `yaml:"project"`
+	Allow          []string `yaml:"allow"`      // alias globs; "*" (or empty) allows all
+	RateLimit      int      `yaml:"rate_limit"` // requests per minute; 0 = unlimited
+	Providers      []string `yaml:"providers"`
+	RoutingProfile string   `yaml:"routing_profile"`
 }
 
 // Policy is the resolved access policy attached to a key.
 type Policy struct {
-	Admin     bool // full-access simple api_key: may see every project's usage
-	Project   string
-	Allow     []string
-	RateLimit int
-	Providers []string
+	Admin          bool // full-access simple api_key: may see every project's usage
+	Project        string
+	Allow          []string
+	RateLimit      int
+	Providers      []string
+	RoutingProfile string
 }
 
 // Allows reports whether the policy permits the given alias. An empty allow-list
@@ -94,10 +96,11 @@ func New(simpleKeys []string, richKeys []KeyConfig) *Enforcer {
 		// a comment: the ElevenLabs proxy (and every other provider check)
 		// treated the key as unrestricted.
 		policies[k.Key] = Policy{
-			Project:   k.Project,
-			Allow:     k.Allow,
-			RateLimit: k.RateLimit,
-			Providers: append([]string(nil), k.Providers...),
+			Project:        k.Project,
+			Allow:          k.Allow,
+			RateLimit:      k.RateLimit,
+			Providers:      append([]string(nil), k.Providers...),
+			RoutingProfile: k.RoutingProfile,
 		}
 	}
 	return &Enforcer{

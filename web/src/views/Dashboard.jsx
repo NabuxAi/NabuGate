@@ -1,12 +1,12 @@
 import { navigate } from '../nav.js';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import Layout from '../components/Layout.jsx';
 import * as api from '../api.js';
 import { fmtInt, usd, useT } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import { Skeleton, SkeletonStats, SkeletonTable } from '../components/Skeleton.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import ModalBackdrop from '../components/ModalBackdrop.jsx';
 
 const T = {
   fa: {
@@ -309,8 +309,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {showOnboarding && createPortal(
-        <div className="modal-backdrop onboard-backdrop">
+      {showOnboarding && (
+        <ModalBackdrop className="modal-backdrop onboard-backdrop">
           <div className="card fade-in onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title">
             <div className="onboard-bar" />
             <div className="onboard-body fade-in" key={onboardingStep}>
@@ -334,8 +334,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-        </div>,
-        document.body
+        </ModalBackdrop>
       )}
     </Layout>
   );
