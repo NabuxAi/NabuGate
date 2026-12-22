@@ -290,6 +290,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/public/try", s.handleDemoTry)
 	mux.HandleFunc("POST /api/public/engagement", s.handleEngagement)
 
+	mux.HandleFunc("GET /api/public/prices", s.handlePublicPrices)
 	mux.HandleFunc("GET /api/public/models", func(w http.ResponseWriter, r *http.Request) {
 		infos := s.router.AliasInfos()
 		infos = append(infos, s.router.CatalogModels(r.Context())...)

@@ -17,7 +17,6 @@ import { useEffect } from 'react';
 // that finds each one. The server accepts only these names.
 const SECTIONS = {
   try: '#try',
-  stats: '.lp-stats-band',
   'iran-claude': '#iran-claude',
   'claude-advisor': '#claude-advisor',
   features: '#features',
@@ -25,6 +24,9 @@ const SECTIONS = {
   developers: '#developers',
   pricing: '#pricing',
   faq: '#faq',
+  prices: '#prices',
+  fallback: '#fallback',
+  team: '#team',
   cta: '.lp-cta-wrap',
   'docs-article': '.docs-body',
 };

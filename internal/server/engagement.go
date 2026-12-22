@@ -27,6 +27,7 @@ var engagementSections = map[string]bool{
 	"try": true, "stats": true, "iran-claude": true, "claude-advisor": true,
 	"features": true, "how": true, "developers": true, "pricing": true,
 	"faq": true, "cta": true, "docs-article": true,
+	"prices": true, "fallback": true, "team": true,
 }
 
 const (

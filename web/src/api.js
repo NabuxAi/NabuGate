@@ -62,6 +62,8 @@ async function req(path, options = {}) {
 export const status = () => req('/status');
 export const statusNabu = () => req("/nabu/status");
 export const publicModels = () => reqPublic("/api/public/models");
+// What a new account pays per million tokens, by model (internal/server/publicprices.go).
+export const publicPrices = () => reqPublic("/api/public/prices");
 
 
 
