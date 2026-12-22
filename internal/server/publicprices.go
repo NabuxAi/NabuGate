@@ -2,8 +2,10 @@ package server
 
 import (
 	"net/http"
+	"strings"
 
 	"nabugate/internal/adminstore"
+	"nabugate/internal/usage"
 )
 
 // publicPrice is one chat model's price as a visitor may read it before signing
@@ -24,7 +26,10 @@ type publicPrice struct {
 //   - a provider held back for approval (access: request), because a new account
 //     cannot be served there and a plan's markup applies to it;
 //   - an alias priced at nothing or not priced at all. Zero is how a model on
-//     our own machine is metered; in a price list it reads as a promise.
+//     our own machine is metered; in a price list it reads as a promise;
+//   - an alias that names a model and is answered here by another one. Without
+//     Anthropic's key claude-opus-5-5 falls back to Sonnet: the call is billed
+//     as Sonnet, and listing it would sell Sonnet under Opus's name.
 func (s *Server) handlePublicPrices(w http.ResponseWriter, r *http.Request) {
 	prices := make([]publicPrice, 0)
 	for _, info := range s.router.Routes() {
@@ -32,7 +37,8 @@ func (s *Server) handlePublicPrices(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		view := s.aliasView(info, adminstore.AliasSetting{})
-		if c, ok := s.firstOpenCoordinate(view); ok && c.Priced && c.Price.Input > 0 && c.Price.Output > 0 {
+		rung, c, ok := s.firstOpenCoordinate(view)
+		if ok && answersToItsName(view, rung) && c.Priced && c.Price.Input > 0 && c.Price.Output > 0 {
 			prices = append(prices, publicPrice{Model: view.Alias, Input: c.Price.Input, Output: c.Price.Output})
 		}
 	}
@@ -41,14 +47,29 @@ func (s *Server) handlePublicPrices(w http.ResponseWriter, r *http.Request) {
 }
 
 // firstOpenCoordinate is where a new account's request to this alias goes
-// first: the first coordinate in trying order that needs no approval.
-func (s *Server) firstOpenCoordinate(view aliasView) (aliasCoordinate, bool) {
+// first: the first coordinate in trying order that needs no approval, and the
+// key of the rung it stands on.
+func (s *Server) firstOpenCoordinate(view aliasView) (string, aliasCoordinate, bool) {
 	for _, rung := range view.Rungs {
 		for _, c := range rung.Coordinates {
 			if s.providers[c.Provider].Access != "request" {
-				return c, true
+				return rung.Key, c, true
 			}
 		}
 	}
-	return aliasCoordinate{}, false
+	return "", aliasCoordinate{}, false
+}
+
+// answersToItsName reports whether the rung that answers is the model the alias
+// is named after. An alias is named after its configured first model when it
+// spells it, whole (claude-opus-5-5) or in part (nabu-claude-haiku): the whole
+// name asks for that model, a part for any model of that line. A name that
+// spells no model (nabu-fast) promises none, and any rung answers to it.
+func answersToItsName(view aliasView, rung string) bool {
+	name := strings.TrimPrefix(strings.ToLower(view.Alias), "nabu-")
+	named, answering := usage.Identity(view.ConfigPrimary), usage.Identity(rung)
+	if named == name {
+		return answering == name
+	}
+	return !strings.HasPrefix(named, name) || strings.HasPrefix(answering, name)
 }

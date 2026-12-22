@@ -345,7 +345,7 @@ html[lang="ar"] .cn-end .cn-title { font-size: clamp(40px, 5.6vw, 84px); }
 .lp-footer-top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
 .lp-footer-brand { max-width: 320px; }
 .lp-footer-brand p { margin: 14px 0 0; color: var(--lp-muted); font-size: 14.5px; line-height: 1.85; }
-.cn-trust { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--lp-text); text-decoration: underline !important; }
+.cn-trust { display: inline-block; margin-top: 4px; padding: 8px 0; font-size: 13px; color: var(--lp-text); text-decoration: underline !important; }
 .lp-footer-cols { display: grid; grid-template-columns: repeat(3, minmax(120px, auto)); gap: 48px; }
 .lp-footer-cols h3 { margin: 0 0 12px; font-size: 14px; font-weight: 700; }
 .lp-footer-cols a { display: block; padding: 6px 0; font-size: 14.5px; color: var(--lp-muted); text-align: start; }

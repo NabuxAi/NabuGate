@@ -64,3 +64,49 @@ func TestPublicPricesListWhatANewAccountPays(t *testing.T) {
 		t.Errorf("the public list names a provider: %s", body)
 	}
 }
+
+// A row is an offer to call that name. An alias that spells a model and is
+// answered by another here (its vendor's key is missing, or the console put a
+// fallback first) is left out rather than sold as the model it is not.
+func TestPublicPricesLeaveOutANameAnotherModelAnswers(t *testing.T) {
+	adapters := map[string]provider.Adapter{
+		"open": provider.NewOpenAIAdapter("open", "http://open.invalid", "k", nil),
+	}
+	sonnet := config.Target{Provider: "open", Model: "anthropic/claude-sonnet-5"}
+	absent := func(model string) config.ModelRoute {
+		return config.ModelRoute{Primary: config.Target{Provider: "absent", Model: model}, Fallback: []config.Target{sonnet}}
+	}
+	models := map[string]config.ModelRoute{
+		"claude-opus-5-5":    absent("claude-opus-5-5"),
+		"claude-sonnet-5-5":  absent("claude-sonnet-5-5"),
+		"nabu-claude-haiku":  absent("claude-haiku-5-5"),
+		"nabu-claude-sonnet": absent("claude-sonnet-5-5"), // any Sonnet
+		"nabu-claude":        absent("claude-opus-5-5"),   // any Claude
+		"nabu-fast":          absent("gemini-3-flash"),    // no model at all
+		"claude-sonnet-5":    {Primary: sonnet},
+		"claude-reordered": {
+			Primary:  config.Target{Provider: "open", Model: "claude-reordered"},
+			Fallback: []config.Target{sonnet},
+		},
+	}
+	r := router.New(adapters, models, nil, nil, nil, nil, nil, discardLogger())
+	r.SetAliasSettings(map[string]router.AliasSetting{"claude-reordered": {Primary: router.RungKey(sonnet)}})
+	price := usage.Price{Input: 2, Output: 10}
+	tracker := usage.New(map[string]usage.Price{"claude-sonnet-5": price, "claude-reordered": price})
+	s := New(r, policy.New(nil, nil), tracker, nil, discardLogger())
+
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/public/prices", nil))
+	var rows []publicPrice
+	if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, row := range rows {
+		got = append(got, row.Model)
+	}
+	want := []string{"claude-sonnet-5", "nabu-claude", "nabu-claude-sonnet", "nabu-fast"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("listed %v, want %v", got, want)
+	}
+}
