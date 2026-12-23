@@ -1,6 +1,9 @@
 package policy
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestAdminOnlyForSimpleKeys guards the /v1/usage visibility rule: only the
 // simple full-access api_keys are admins. A rich key that omits `project:` must
@@ -34,6 +37,32 @@ func TestRichKeyKeepsItsProviderList(t *testing.T) {
 	pol, ok := e.Lookup("k")
 	if !ok || len(pol.Providers) != 1 || pol.Providers[0] != "openai" {
 		t.Fatalf("providers = %#v ok=%v", pol.Providers, ok)
+	}
+}
+
+// TestKeyKnownByItsHash: a key given as key_sha256 works like one given by value,
+// limits included, and the hash itself opens nothing.
+func TestKeyKnownByItsHash(t *testing.T) {
+	const secret = "correct-horse-battery-staple"
+	const hash = "87cbebfeebc05f7c54ac9336c4b4bbec831227a641951a4bde7edd56020f8590"
+	e := New(nil, []KeyConfig{{KeySHA256: " " + strings.ToUpper(hash) + "\n", Project: "clean", Allow: []string{"nabu-fast"}, RateLimit: 2}})
+	if !e.Enabled() {
+		t.Fatal("a hashed key alone must switch authentication on")
+	}
+	pol, ok := e.Lookup(secret)
+	if !ok || pol.Admin || pol.Project != "clean" || !pol.Allows("nabu-fast") || pol.Allows("nabu-smart") {
+		t.Fatalf("Lookup = %+v, %v", pol, ok)
+	}
+	for _, wrong := range []string{"", hash, strings.ToUpper(hash), secret + " "} {
+		if _, ok := e.Lookup(wrong); ok {
+			t.Errorf("%q was accepted", wrong)
+		}
+	}
+	if !e.RateOK(secret) || !e.RateOK(secret) || e.RateOK(secret) {
+		t.Error("the rate limit of a hashed key is not enforced")
+	}
+	if p := e.Projects(); len(p) != 1 || p[0] != "clean" {
+		t.Errorf("Projects = %v", p)
 	}
 }
 

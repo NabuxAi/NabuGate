@@ -4,6 +4,8 @@
 package policy
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"path"
 	"sort"
 	"strings"
@@ -13,7 +15,13 @@ import (
 
 // KeyConfig is the rich form of an API key in the config file.
 type KeyConfig struct {
-	Key            string   `yaml:"key"`
+	Key string `yaml:"key"`
+	// KeySHA256 names the key by its SHA-256 in hex instead of by value, for a
+	// project whose own deployment generated the secret. The gateway can then
+	// recognise it without the secret ever being copied from one deployment to
+	// the other. Only for long random keys: a hash of a guessable one can be
+	// turned back.
+	KeySHA256      string   `yaml:"key_sha256"`
 	Project        string   `yaml:"project"`
 	Allow          []string `yaml:"allow"`      // alias globs; "*" (or empty) allows all
 	RateLimit      int      `yaml:"rate_limit"` // requests per minute; 0 = unlimited
@@ -71,6 +79,7 @@ func matchAlias(pattern, alias string) bool {
 // Enforcer resolves keys to policies and enforces per-key rate limits.
 type Enforcer struct {
 	policies map[string]Policy
+	hashed   map[string]Policy // the same for keys known by their SHA-256 only
 
 	mu      sync.Mutex
 	buckets map[string]*bucket
@@ -82,29 +91,38 @@ type Enforcer struct {
 // and override a simple key with the same value.
 func New(simpleKeys []string, richKeys []KeyConfig) *Enforcer {
 	policies := make(map[string]Policy)
+	hashed := make(map[string]Policy)
 	for _, k := range simpleKeys {
 		if k != "" {
 			policies[k] = Policy{Admin: true, Allow: []string{"*"}}
 		}
 	}
 	for _, k := range richKeys {
-		if k.Key == "" {
+		hash := strings.ToLower(strings.TrimSpace(k.KeySHA256))
+		if k.Key == "" && hash == "" {
 			continue
 		}
 		// Providers is copied so a config key's provider list is the same gate a
 		// console token already had. Leaving it off made `providers: ["openai"]`
 		// a comment: the ElevenLabs proxy (and every other provider check)
 		// treated the key as unrestricted.
-		policies[k.Key] = Policy{
+		pol := Policy{
 			Project:        k.Project,
 			Allow:          k.Allow,
 			RateLimit:      k.RateLimit,
 			Providers:      append([]string(nil), k.Providers...),
 			RoutingProfile: k.RoutingProfile,
 		}
+		if k.Key != "" {
+			policies[k.Key] = pol
+		}
+		if hash != "" {
+			hashed[hash] = pol
+		}
 	}
 	return &Enforcer{
 		policies: policies,
+		hashed:   hashed,
 		buckets:  make(map[string]*bucket),
 		now:      time.Now,
 	}
@@ -112,18 +130,25 @@ func New(simpleKeys []string, richKeys []KeyConfig) *Enforcer {
 
 // Enabled reports whether any keys are configured. When false, the gateway runs
 // in open (dev) mode with no auth.
-func (e *Enforcer) Enabled() bool { return len(e.policies) > 0 }
+func (e *Enforcer) Enabled() bool { return len(e.policies)+len(e.hashed) > 0 }
 
 // Lookup returns the policy for a key.
 func (e *Enforcer) Lookup(key string) (Policy, bool) {
-	p, ok := e.policies[key]
+	if p, ok := e.policies[key]; ok {
+		return p, true
+	}
+	if key == "" || len(e.hashed) == 0 {
+		return Policy{}, false
+	}
+	sum := sha256.Sum256([]byte(key))
+	p, ok := e.hashed[hex.EncodeToString(sum[:])]
 	return p, ok
 }
 
 // RateOK consumes one token for the key, returning false if the per-minute rate
 // limit is exceeded. Keys with RateLimit <= 0 are always allowed.
 func (e *Enforcer) RateOK(key string) bool {
-	pol, ok := e.policies[key]
+	pol, ok := e.Lookup(key)
 	if !ok || pol.RateLimit <= 0 {
 		return true
 	}
@@ -188,17 +213,19 @@ func (e *Enforcer) Projects() []string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	seen := make(map[string]struct{}, len(e.policies))
-	out := make([]string, 0, len(e.policies))
-	for _, p := range e.policies {
-		if p.Project == "" {
-			continue
+	seen := make(map[string]struct{}, len(e.policies)+len(e.hashed))
+	out := make([]string, 0, len(e.policies)+len(e.hashed))
+	for _, policies := range []map[string]Policy{e.policies, e.hashed} {
+		for _, p := range policies {
+			if p.Project == "" {
+				continue
+			}
+			if _, dup := seen[p.Project]; dup {
+				continue
+			}
+			seen[p.Project] = struct{}{}
+			out = append(out, p.Project)
 		}
-		if _, dup := seen[p.Project]; dup {
-			continue
-		}
-		seen[p.Project] = struct{}{}
-		out = append(out, p.Project)
 	}
 	sort.Strings(out)
 	return out
