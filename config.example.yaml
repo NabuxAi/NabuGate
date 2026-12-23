@@ -12,6 +12,13 @@ server:
       # "avalai/*" and "gapgpt/*" do the same for those aggregators).
       allow: ["nabu-fast", "nabu-embed", "nabu-decision", "typesafe/*", "nabu-v1m", "v1m/*", "parspack/*", "avalai/*", "gapgpt/*", "9router/*", "cloudflare/*", "tokenrouter/*", "replicate/*", "runpod/*", "nabu-avalai", "nabu-gap", "nabu-arvan", "nabu-9router", "nabu-cloudflare", "nabu-tokenrouter", "nabu-replicate", "nabu-runpod", "nabu-flux", "minimax-*", "mimo-*"]
       rate_limit: 120
+    # A project whose own deployment generated its key can be named by the key's
+    # SHA-256 (hex) instead, so the secret is never copied into this one. Only
+    # for long random keys: the hash of a guessable key can be turned back.
+    # - key_sha256: "<sha-256 of the key>"
+    #   project: "website"
+    #   allow: ["nabu-fast"]
+    #   rate_limit: 30
 
 providers:
   # Private CPU Persian printed-text OCR; no external inference fallback.
