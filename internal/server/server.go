@@ -1016,6 +1016,10 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	// the answer does not exist until the last step starts. Saying so beats
 	// streaming an intermediate step's draft as if it were the answer.
 	if fl, ok := s.flows.Lookup(alias); ok {
+		if len(r.Header.Values("X-Nabu-Require-Target")) > 0 {
+			writeError(w, http.StatusBadRequest, "target pinning is unavailable for flows")
+			return
+		}
 		if stream {
 			writeError(w, http.StatusBadRequest, fmt.Sprintf("flow %q cannot be streamed: its answer is not written until the last step runs", alias))
 			return
@@ -1037,6 +1041,15 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		applyAgentReferences(ag, &chatReq, r.Header.Get(networkHeader))
 		routeModel = ag.Model
 		w.Header().Set("X-Nabu-Agent", ag.Name)
+	}
+	if values := r.Header.Values("X-Nabu-Require-Target"); len(values) > 0 {
+		target := strings.TrimSpace(values[0])
+		prov, model, ok := strings.Cut(target, "/")
+		if len(values) != 1 || !ok || prov == "" || model == "" || strings.ContainsAny(target, " ,\t") {
+			writeError(w, http.StatusBadRequest, "require exactly one provider/model target")
+			return
+		}
+		r = r.WithContext(router.WithRequiredTarget(r.Context(), target))
 	}
 	if len(skills) > 0 {
 		applySkillsToChat(skills, &chatReq)
@@ -1080,8 +1093,15 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cost := s.record(r, result.Provider, result.Model, result.Response.Usage)
-	s.saveTurn(r, convID, newTurns, result.Response.Content)
+	var cost float64
+	switch result.Response.FinishReason {
+	case "content_filter", "refusal":
+		s.recordFailedUsage(r, result.Provider, result.Model, result.Response.Usage)
+		w.Header().Set("X-Nabu-Billing", "filtered-no-charge")
+	default:
+		cost = s.record(r, result.Provider, result.Model, result.Response.Usage)
+		s.saveTurn(r, convID, newTurns, result.Response.Content)
+	}
 
 	w.Header().Set("X-Nabu-Provider", result.Provider)
 	w.Header().Set("X-Nabu-Model", result.Model)
