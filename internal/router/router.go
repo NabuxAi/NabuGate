@@ -355,7 +355,7 @@ func (r *Router) Aliases() []string {
 // live provider's real model name directly, callers should pre-resolve; here we
 // only handle configured aliases.
 func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatRequest) (Result, error) {
-	targets, ok := r.adaptiveTargets(ctx, alias, req)
+	targets, ok := r.requiredTargets(ctx, alias, req)
 	if !ok {
 		return Result{}, fmt.Errorf("unknown model alias %q", alias)
 	}
@@ -427,7 +427,7 @@ type StreamResult struct {
 // called with the chosen provider/model before each attempt so the caller can
 // emit response headers lazily on the first delta.
 func (r *Router) ChatStream(ctx context.Context, alias string, req provider.ChatRequest, onMeta func(providerName, model string), onDelta provider.DeltaFunc) (StreamResult, error) {
-	targets, ok := r.adaptiveTargets(ctx, alias, req)
+	targets, ok := r.requiredTargets(ctx, alias, req)
 	if !ok {
 		return StreamResult{}, fmt.Errorf("unknown model alias %q", alias)
 	}
@@ -1006,4 +1006,25 @@ func (r *Router) Transcribe(ctx context.Context, alias string, req provider.Tran
 		}, nil
 	}
 	return TranscribeResult{}, failures.err("transcription", alias)
+}
+
+type requiredTargetKey struct{}
+
+// WithRequiredTarget narrows the normal eligible routes. It never adds a route.
+func WithRequiredTarget(ctx context.Context, target string) context.Context {
+	return context.WithValue(ctx, requiredTargetKey{}, target)
+}
+
+func (r *Router) requiredTargets(ctx context.Context, alias string, req provider.ChatRequest) ([]config.Target, bool) {
+	ts, ok := r.adaptiveTargets(ctx, alias, req)
+	target, _ := ctx.Value(requiredTargetKey{}).(string)
+	if !ok || target == "" {
+		return ts, ok
+	}
+	for _, t := range ts {
+		if t.Provider+"/"+t.Model == target {
+			return []config.Target{t}, true
+		}
+	}
+	return nil, false
 }

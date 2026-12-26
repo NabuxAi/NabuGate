@@ -321,3 +321,42 @@ func TestChatReportsTheCostOfTheRequest(t *testing.T) {
 		t.Fatalf("body cost %s disagrees with header %s", got, header)
 	}
 }
+
+func TestChatTargetAndFilteredReceipt(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"blocked"},"finish_reason":"content_filter"}],"usage":{"prompt_tokens":50,"completion_tokens":1,"total_tokens":51}}`))
+	}))
+	defer up.Close()
+	ts := newTestServer(t, up.URL, policy.New(nil, nil), nil)
+	defer ts.Close()
+	for _, tc := range []struct {
+		target string
+		stream bool
+		wantOK bool
+	}{
+		{"parspack/openai/gpt-5.5", false, true},
+		{"parspack/other", false, false},
+		{"other/openai/gpt-5.5", true, false},
+		{"invalid", false, false},
+	} {
+		body := `{"model":"nabu-fast","messages":[{"role":"user","content":"hi"}],"stream":` + strconv.FormatBool(tc.stream) + `}`
+		req, err := http.NewRequest("POST", ts.URL+"/v1/chat/completions", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Nabu-Require-Target", tc.target)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if tc.wantOK {
+			if resp.StatusCode != 200 || resp.Header.Get("X-Nabu-Billing") != "filtered-no-charge" || resp.Header.Get(costHeader) != formatCost(0) {
+				t.Fatalf("missing filtered receipt: %s %v", resp.Status, resp.Header)
+			}
+		} else if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("unexpected status for %q: %s", tc.target, resp.Status)
+		}
+	}
+}

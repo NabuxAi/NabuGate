@@ -34,7 +34,7 @@ import (
 // the configured providers rather than hard-coding it means adding a provider
 // never silently leaves its key header un-sendable from a browser.
 func (s *Server) allowedRequestHeaders() string {
-	names := []string{"Authorization", "Content-Type", callerKeyPrefix + "Mode", networkHeader, "X-Nabu-Routing", "X-Nabu-Importance", "X-Nabu-MCP-Token"}
+	names := []string{"Authorization", "Content-Type", callerKeyPrefix + "Mode", networkHeader, "X-Nabu-Routing", "X-Nabu-Importance", "X-Nabu-MCP-Token", "X-Nabu-Require-Target"}
 	for name := range s.providers {
 		names = append(names, callerKeyPrefix+name)
 	}
@@ -45,7 +45,7 @@ func (s *Server) allowedRequestHeaders() string {
 // corsExposed are the response headers a browser may read. Without this the
 // balance headers exist on the wire and are invisible to the page that needs
 // them.
-const corsExposed = "X-Nabu-Balance-USD, X-Nabu-Balance-Warning, X-Nabu-Cost-USD, Retry-After"
+const corsExposed = "X-Nabu-Balance-USD, X-Nabu-Balance-Warning, X-Nabu-Cost-USD, X-Nabu-Provider, X-Nabu-Model, X-Nabu-Billing, Retry-After"
 
 // cors wraps a handler with cross-origin support for the configured origins.
 // With no origins configured it is a no-op, and the handler behaves exactly as

@@ -392,3 +392,18 @@ provider that speaks none of the OpenAI, Anthropic or Gemini wire formats.
 Secrets are read from the environment only, never written into the config or
 the image. A provider whose key is unset is skipped, so the gateway still comes
 up on whatever subset is configured.
+
+### Checking a chat charge
+
+On POST /v1/chat/completions, take X-Nabu-Provider and X-Nabu-Model from a
+previous response and send X-Nabu-Require-Target: provider/model (keep any
+slashes in the model). This narrows eligible chat routes, including streaming.
+A mismatch fails before generation. Flows cannot be pinned. This checks the
+gateway destination only. It cannot attest to the provider's internal weights.
+
+For ordinary non-streaming chat, a returned finish_reason of content_filter
+or refusal produces X-Nabu-Billing: filtered-no-charge and zero gateway cost.
+Vendor charges on your own key are independent. Text alone is never used to
+infer refusal. This rule excludes tool loops, streams and other endpoints.
+For billing review, share the timestamp, response ID, model and cost privately.
+Keep keys and prompt content out of support messages.
