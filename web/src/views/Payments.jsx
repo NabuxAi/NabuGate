@@ -32,6 +32,9 @@ const kindOf = (p) => p.kind || (p.status === 'admin-recharge' ? 'admin' : p.sta
 
 const T = {
   fa: {
+    review: 'متن پیگیری فاکتور',
+    reviewNote: 'این متن را برای پشتیبانی کپی کنید. هنوز چیزی ارسال نشده است.',
+    reviewBody: 'لطفاً یک کارشناس وضعیت این فاکتور و در صورت نیاز به بازگشت وجه، زمان و شماره پیگیری آن را بررسی کند.',
     stSuccess: 'موفق',
     stPending: 'در انتظار تأیید',
     stFailed: 'ناموفق',
@@ -66,6 +69,9 @@ const T = {
     footer: 'برای پیگیری با پشتیبانی، شناسهٔ فاکتور را بفرستید. مبلغِ مثبت اعتبارِ دلاری اضافه‌شده و مبلغِ منفی خریدِ اشتراک از موجودی است؛ رقم تومانی پرداختی روی رسید بانک است.',
   },
   en: {
+    review: 'Prepare invoice enquiry',
+    reviewNote: 'Copy this text for support. Nothing has been sent.',
+    reviewBody: 'Please have a person review this invoice and provide the expected date and reference if a refund is due.',
     stSuccess: 'Succeeded',
     stPending: 'Pending',
     stFailed: 'Failed',
@@ -197,7 +203,15 @@ export default function Payments() {
                 const kind = KIND[kindOf(p)];
                 return (
                   <tr key={p.id}>
-                    <td className="mono" dir="ltr" style={{ fontSize: 12 }}>{p.id}</td>
+                    <td className="mono" dir="ltr" style={{ fontSize: 12 }}>{p.id}
+                      {kindOf(p) === 'topup' && <details dir="auto">
+                        <summary style={{ cursor: 'pointer' }}>{t('review')}</summary>
+                        <p className="muted">{t('reviewNote')}</p>
+                        <textarea aria-label={t('review')} rows={5} readOnly dir="auto"
+                          onFocus={e => e.currentTarget.select()}
+                          value={[t('reviewBody'), p.id, st.label, usd(p.amount), fmtDate(p.created_at, 'datetime')].join('\n')} />
+                      </details>}
+                    </td>
                     <td>{kind ? t(kind) : <span dir="ltr">{p.kind}</span>}</td>
                     <td className="ltr" style={{ fontWeight: 700 }}>{amountCell(p.amount)}</td>
                     <td>
