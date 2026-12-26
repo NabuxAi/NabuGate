@@ -1,3 +1,4 @@
+import { receipt, totals } from '../receipts.mjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Layout from '../components/Layout.jsx';
 import Icon from '../components/Icon.jsx';
@@ -9,6 +10,7 @@ import { studioRequest, answer, estimateRange, safeFlow, validateFlow, fileDataU
 
 const T = {
  en: {
+  rc0:'Session chat receipts', rc1:'Known charges in USD', rc2:'Cost per selected output', rc3:'Useful', rc4:'Unknown charges', rc5:'Download without chat content', rc6:'Clear report', rc7:'Filtered', rc8:'Error',
   comparePrice:'Alternative monthly subscription (USD)', difference:'Projected gateway spend minus subscription', compareNote:'Positive means the gateway forecast is higher. Check usage, models and subscription limits separately.',
   title:'AI Studio', subtitle:'Experiment, manage spend, build workflows and process files using your own project key.',
   playground:'Playground', budget:'Budgets & workspace', routing:'Routing & health', workflow:'Workflow studio', documents:'Document studio', catalog:'Template catalog',
@@ -29,6 +31,7 @@ const T = {
   noKey:'Connect a project key to run.', noModels:'No permitted models available.', selectFile:'Choose a supported file first.', truncated:'Only the selected first pages are processed.', error:'Request failed', limit:'Limit reached', ok:'Within threshold', free:'No threshold', projected:'Projected month', catalogError:'Catalog unavailable',
  },
  fa: {
+  rc0:'رسیدهای چت این نشست', rc1:'جمع هزینه‌های مشخص به دلار', rc2:'هزینه هر خروجی منتخب', rc3:'قابل استفاده', rc4:'هزینه نامشخص', rc5:'دریافت گزارش بدون متن گفتگو', rc6:'پاک کردن گزارش', rc7:'فیلتر شد', rc8:'خطا',
   comparePrice:'قیمت ماهانه اشتراک جایگزین (دلار)', difference:'اختلاف پیش‌بینی ماهانه نابوگیت با اشتراک', compareNote:'عدد مثبت یعنی هزینه پیش‌بینی‌شده بیشتر است. تعداد درخواست‌ها، مدل‌ها و محدودیت‌های اشتراک را جداگانه مقایسه کنید.',
   title:'استودیوی هوش مصنوعی', subtitle:'آزمایش مدل‌ها، مدیریت هزینه، ساخت گردش‌کار و پردازش فایل با کلید پروژه خودتان.',
   playground:'محیط آزمایش', budget:'بودجه و فضای کاری', routing:'مسیریابی و سلامت', workflow:'استودیوی گردش‌کار', documents:'استودیوی اسناد', catalog:'کاتالوگ تمپلیت',
@@ -49,6 +52,7 @@ const T = {
   noKey:'برای اجرا کلید پروژه را متصل کنید.', noModels:'مدل مجاز در دسترس نیست.', selectFile:'ابتدا فایل پشتیبانی‌شده انتخاب کنید.', truncated:'فقط صفحات اول انتخاب‌شده پردازش می‌شوند.', error:'درخواست ناموفق', limit:'رسیده به سقف', ok:'در محدوده سقف', free:'بدون سقف', projected:'تخمین ماه', catalogError:'کاتالوگ در دسترس نیست',
  },
  ar: {
+  rc0:'إيصالات المحادثة لهذه الجلسة', rc1:'التكاليف المعروفة بالدولار', rc2:'تكلفة كل نتيجة مختارة', rc3:'مفيدة', rc4:'تكلفة مجهولة', rc5:'تنزيل دون نص المحادثة', rc6:'مسح التقرير', rc7:'تمت التصفية', rc8:'خطأ',
   comparePrice:'سعر الاشتراك الشهري البديل بالدولار', difference:'الفرق بين الإنفاق المتوقع والاشتراك', compareNote:'القيمة الموجبة تعني أن التكلفة المتوقعة أعلى. قارن حجم الاستخدام والنماذج وحدود الاشتراك بشكل منفصل.',
   title:'استوديو الذكاء الاصطناعي', subtitle:'اختبر النماذج وأدر الإنفاق وسير العمل وعالج الملفات بمفتاح مشروعك.',
   playground:'مختبر النماذج', budget:'الميزانية ومساحة العمل', routing:'التوجيه والحالة', workflow:'استوديو سير العمل', documents:'استوديو المستندات', catalog:'كتالوج القوالب',
@@ -97,6 +101,32 @@ function Result({r,title,rating,onRate}) {
     </>}
   </article>;
 }
+function Receipts({rows,update,busy}) {
+  const t=useT(T);
+  if(!rows.length) return null;
+  const report=totals(rows);
+  const download=()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify({summary:report,requests:rows},null,2)],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.href=url;
+    a.download='NabuGate-receipts.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  return <section className="card studio-form">
+    <h3>{t('rc0')} ({rows.length})</h3>
+    <div role="status">{t('rc1')} <bdi>{dollar(report.known)}</bdi> · {t('rc4')} {report.unknown} · {t('rc3')} {report.useful} · {t('rc2')} <bdi>{dollar(report.perOutput)}</bdi></div>
+    <div style={{maxHeight:260,overflow:'auto'}}>
+      {rows.map((r,i)=><div className="studio-actions" key={i}>
+        <bdi>#{i+1} {r.alias} → {r.provider || '—'}/{r.model || '—'} · {dollar(r.costUSD)}</bdi>
+        {r.status==='completed'?<label><input type="checkbox" checked={r.useful} onChange={()=>update(old=>old.map((item,j)=>j===i?{...item,useful:!item.useful}:item))}/> {t('rc3')}</label>:t(r.status==='filtered'?'rc7':'rc8')}
+      </div>)}
+    </div>
+    <div className="studio-actions"><button type="button" className="btn btn-outline" onClick={download}>{t('rc5')}</button>
+    <button type="button" className="btn btn-outline" disabled={busy} onClick={()=>update([])}>{t('rc6')}</button></div>
+  </section>;
+}
+
 function BudgetPanel() {
   const [subscription,setSubscription]=useState('');
   const price=Number(subscription);
@@ -132,6 +162,7 @@ export default function Studio({admin=false}) {
   const [tab,setTab]=useState('playground'), [keyInput,setKeyInput]=useState(''), [key,setKey]=useState('');
   const [models,setModels]=useState([]),[health,setHealth]=useState(null),[aliases,setAliases]=useState([]),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
   const [model,setModel]=useState(''),[other,setOther]=useState(''),[prompt,setPrompt]=useState(''),[system,setSystem]=useState(''),[maxTokens,setMaxTokens]=useState(512),[estimateInput,setEstimateInput]=useState(1000),[estimateOutput,setEstimateOutput]=useState(512);
+  const [receipts,setReceipts]=useState([]);
   const [history,setHistory]=useState({}),[results,setResults]=useState([]),[observed,setObserved]=useState({}),[ratings,setRatings]=useState({}),[strategy,setStrategy]=useState('byPrice'),[preferredProvider,setPreferredProvider]=useState(''),[recent,setRecent]=useState([]),[skills,setSkills]=useState([]),[selectedSkills,setSelectedSkills]=useState([]);
   const [flowName,setFlowName]=useState(''),[steps,setSteps]=useState([{...initialStep}]),[source,setSource]=useState(''),[flowResults,setFlowResults]=useState([]);
   const [docMode,setDocMode]=useState('ocr'),[docModel,setDocModel]=useState(''),[file,setFile]=useState(null),[pageLimit,setPageLimit]=useState(3),[docResult,setDocResult]=useState('');
@@ -158,7 +189,7 @@ export default function Studio({admin=false}) {
     const list=await studioRequest(k,'/v1/models',{signal});
     const hs=await studioRequest(k,'/v1/health',{signal});
     const names=[...new Set((list.data.data||[]).map(m=>m.id).filter(Boolean))];
-    setKey(k);setKeyInput('');setModels(names);setHealth(hs.data);setHistory({});setResults([]);setObserved({});setRatings({});setRecent([]);
+    setKey(k);setKeyInput('');setModels(names);setHealth(hs.data);setHistory({});setResults([]);setObserved({});setRatings({});setRecent([]);setReceipts([]);
     const h=hs.data.aliases||[];const chats=names.filter(m=>h.some(a=>a.id===m&&a.kind==='chat')||hs.data.agents?.includes(m)||hs.data.flows?.includes(m));
     const chosen=chats.find(m=>m==='nabu-fast')||chats[0]||names[0]||'';setModel(chosen);setOther('');setSteps([{model:chosen,instruction:''}]);setDocModel(names.includes('nabu-ocr-fa')?'nabu-ocr-fa':chosen);
     const [ts,ss]=await Promise.allSettled([studioRequest(k,'/v1/templates',{signal}),studioRequest(k,'/v1/skills',{signal})]);
@@ -178,15 +209,17 @@ export default function Studio({admin=false}) {
     await refreshProjects();setProjectName(savedName);
     if(!signal.aborted)await connectWith({project:savedName},signal);
   });
-  const disconnect=()=>{active.current?.abort();setKey('');setKeyInput('');setModels([]);setHealth(null);setHistory({});setResults([]);setObserved({});setRatings({});setRecent([]);setFlowResults([]);setDocResult('');setTemplates([]);setSkills([]);setTpl(null);setTplResult(null);setSelectedSkills([]);setMinted(null);setKeyMode('existing');refreshProjects()};
+  const disconnect=()=>{active.current?.abort();setKey('');setKeyInput('');setModels([]);setHealth(null);setHistory({});setResults([]);setObserved({});setRatings({});setRecent([]);setReceipts([]);setFlowResults([]);setDocResult('');setTemplates([]);setSkills([]);setTpl(null);setTplResult(null);setSelectedSkills([]);setMinted(null);setKeyMode('existing');refreshProjects()};
   const chat=()=>run(async signal=>{
     const selected=[...new Set([model,other].filter(Boolean))];if(!key||!prompt.trim()||!selected.length)return;
     const out=[];const next={...history};setResults([]);
     for(const m of selected) {
       if(signal.aborted)break;
       const msgs=[...(system.trim()?[{role:'system',content:system.trim()}]:[]),...(history[m]||[]).slice(-12),{role:'user',content:prompt.trim()}];
-      try {const r=await studioRequest(key,'/v1/chat/completions',{body:{model:m,messages:msgs,max_tokens:Number(maxTokens),stream:false,...(selectedSkills.length?{nabu_skills:selectedSkills}: {})},signal});out.push({m,r});setObserved(x=>({...x,[m]:{ms:r.ms,cost:r.cost}}));next[m]=[...(history[m]||[]).slice(-10),{role:'user',content:prompt.trim()},{role:'assistant',content:answer(r)}];}
+      try {const r=await studioRequest(key,'/v1/chat/completions',{body:{model:m,messages:msgs,max_tokens:Number(maxTokens),stream:false,...(selectedSkills.length?{nabu_skills:selectedSkills}: {})},signal});out.push({m,r});setObserved(x=>({...x,[m]:{ms:r.ms,cost:r.cost}}));if(r.billing!=='filtered-no-charge')next[m]=[...(history[m]||[]).slice(-10),{role:'user',content:prompt.trim()},{role:'assistant',content:answer(r)}];}
       catch(e){if(e.name==='AbortError')break;out.push({m,r:{error:e.message}})}
+      const row=receipt(m,out[out.length-1].r);
+      setReceipts(old=>[...old,row]);
       setResults([...out]);setHistory({...next});
     }
     setPrompt('');
@@ -251,6 +284,7 @@ export default function Studio({admin=false}) {
       {selectedSkills.length>0&&<div className="studio-actions">{selectedSkills.map(s=><button type="button" key={s} className="btn btn-outline btn-sm" onClick={()=>setSelectedSkills(x=>x.filter(i=>i!==s))}>{s} ×</button>)}</div>}
       <label>{t('prompt')}<textarea className="input" rows="5" maxLength={30000} required value={prompt} onChange={e=>setPrompt(e.target.value)}/></label>
       <div className="studio-actions"><button className="btn btn-primary" disabled={!canRun||!model||!prompt.trim()}>{busy?t('running'):t('run')}</button><button type="button" className="btn btn-outline" disabled={busy} onClick={()=>{setHistory({});setResults([])}}>{t('reset')}</button></div></form>
+      <Receipts rows={receipts} update={setReceipts} busy={busy}/>
       <div className="studio-grid">{results.map(({m,r})=><Result key={m} title={m} r={r} rating={ratings[m]} onRate={n=>setRatings(x=>({...x,[m]:n}))}/>)}</div>
       {Object.entries(history).map(([m,msgs])=><details className="card" key={m}><summary>{t('history')} · {m}</summary>{msgs.map((v,i)=><p className="studio-output" key={i} dir="auto"><b>{v.role}</b>: {v.content}</p>)}</details>)}
       <div className="card studio-form"><h3>{t('estimate')}</h3><div className="studio-grid"><label>{t('inputTokens')}<input className="input" type="number" min="0" value={estimateInput} onChange={e=>setEstimateInput(e.target.value)}/></label><label>{t('outputTokens')}<input className="input" type="number" min="0" value={estimateOutput} onChange={e=>setEstimateOutput(e.target.value)}/></label></div><p className="muted">{t('estimateNote')}</p>{[...new Set([model,other].filter(Boolean))].map(m=>{const e=estimateRange(aliases.find(a=>a.alias===m),estimateInput,estimateOutput);return <div className="row" key={m}><b dir="ltr">{m}</b><span dir="ltr">{e?dollar(e.min)+' – '+dollar(e.max):t('unknown')}</span></div>})}</div></>}

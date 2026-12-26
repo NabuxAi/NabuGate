@@ -22,7 +22,8 @@ export async function studioRequest(key, path, { body, signal } = {}) {
   const cost = res.headers.get('X-Nabu-Cost-USD');
   return {
     data, ms: Math.round(performance.now() - start),
-    cost: cost !== null && Number.isFinite(Number(cost)) ? Number(cost) : null,
+    billing: res.headers.get('X-Nabu-Billing') || '',
+    cost: cost !== null && cost.trim() !== '' && Number.isFinite(Number(cost)) ? Number(cost) : null,
     provider: res.headers.get('X-Nabu-Provider') || data?.provider || '',
     model: res.headers.get('X-Nabu-Model') || data?.upstream_model || '',
     tokens: data?.usage?.total_tokens ?? null,
