@@ -9,6 +9,7 @@ import { studioRequest, answer, estimateRange, safeFlow, validateFlow, fileDataU
 
 const T = {
  en: {
+  comparePrice:'Alternative monthly subscription (USD)', difference:'Projected gateway spend minus subscription', compareNote:'Positive means the gateway forecast is higher. Check usage, models and subscription limits separately.',
   title:'AI Studio', subtitle:'Experiment, manage spend, build workflows and process files using your own project key.',
   playground:'Playground', budget:'Budgets & workspace', routing:'Routing & health', workflow:'Workflow studio', documents:'Document studio', catalog:'Template catalog',
   key:'Project API key',existingKey:'Existing API key',newKey:'Create a new key',manualKey:'Enter a key manually',selectProject:'Select an existing project',projectName:'Project name',allowedModels:'Allowed model patterns',allowedHint:'For example nabu-* or nabu-fast, nabu-smart. The key is restricted to these patterns.',rateLimit:'Requests per minute',createAndConnect:'Create & connect',createdSecret:'New API key — copy if you need it outside Studio',secretOnce:'Shown only once. You can select this project in Studio later without entering the secret.',done:'Done',disabledKey:'Disabled',noExisting:'No active keys yet. Create one here.',refreshKeys:'Refresh keys',switchKey:'Switch key', keyHelp:'Select one of your projects or create a scoped key here. Existing keys use your signed-in session without revealing the secret. Runs are billed to the selected project.',
@@ -28,6 +29,7 @@ const T = {
   noKey:'Connect a project key to run.', noModels:'No permitted models available.', selectFile:'Choose a supported file first.', truncated:'Only the selected first pages are processed.', error:'Request failed', limit:'Limit reached', ok:'Within threshold', free:'No threshold', projected:'Projected month', catalogError:'Catalog unavailable',
  },
  fa: {
+  comparePrice:'قیمت ماهانه اشتراک جایگزین (دلار)', difference:'اختلاف پیش‌بینی ماهانه نابوگیت با اشتراک', compareNote:'عدد مثبت یعنی هزینه پیش‌بینی‌شده بیشتر است. تعداد درخواست‌ها، مدل‌ها و محدودیت‌های اشتراک را جداگانه مقایسه کنید.',
   title:'استودیوی هوش مصنوعی', subtitle:'آزمایش مدل‌ها، مدیریت هزینه، ساخت گردش‌کار و پردازش فایل با کلید پروژه خودتان.',
   playground:'محیط آزمایش', budget:'بودجه و فضای کاری', routing:'مسیریابی و سلامت', workflow:'استودیوی گردش‌کار', documents:'استودیوی اسناد', catalog:'کاتالوگ تمپلیت',
   key:'کلید API پروژه',existingKey:'استفاده از کلید موجود',newKey:'ساخت کلید جدید',manualKey:'وارد کردن دستی کلید',selectProject:'انتخاب پروژه موجود',projectName:'نام پروژه',allowedModels:'الگوهای مدل مجاز',allowedHint:'مثلاً nabu-* یا nabu-fast, nabu-smart. دسترسی کلید به همین الگوها محدود است.',rateLimit:'درخواست در دقیقه',createAndConnect:'ساخت و اتصال',createdSecret:'کلید API جدید — برای استفاده خارج از استودیو کپی کنید',secretOnce:'فقط همین یک بار نمایش داده می‌شود. بعداً می‌توانید پروژه را بدون وارد کردن کلید انتخاب کنید.',done:'تمام',disabledKey:'غیرفعال',noExisting:'کلید فعالی ندارید. همین‌جا بسازید.',refreshKeys:'تازه‌سازی کلیدها',switchKey:'تغییر کلید', keyHelp:'یکی از پروژه‌های خود را انتخاب کنید یا همین‌جا کلید محدود جدید بسازید. کلیدهای موجود بدون نمایش رمز به نشست کاربر متصل می‌شوند. هزینه به پروژه انتخابی تعلق می‌گیرد.',
@@ -47,6 +49,7 @@ const T = {
   noKey:'برای اجرا کلید پروژه را متصل کنید.', noModels:'مدل مجاز در دسترس نیست.', selectFile:'ابتدا فایل پشتیبانی‌شده انتخاب کنید.', truncated:'فقط صفحات اول انتخاب‌شده پردازش می‌شوند.', error:'درخواست ناموفق', limit:'رسیده به سقف', ok:'در محدوده سقف', free:'بدون سقف', projected:'تخمین ماه', catalogError:'کاتالوگ در دسترس نیست',
  },
  ar: {
+  comparePrice:'سعر الاشتراك الشهري البديل بالدولار', difference:'الفرق بين الإنفاق المتوقع والاشتراك', compareNote:'القيمة الموجبة تعني أن التكلفة المتوقعة أعلى. قارن حجم الاستخدام والنماذج وحدود الاشتراك بشكل منفصل.',
   title:'استوديو الذكاء الاصطناعي', subtitle:'اختبر النماذج وأدر الإنفاق وسير العمل وعالج الملفات بمفتاح مشروعك.',
   playground:'مختبر النماذج', budget:'الميزانية ومساحة العمل', routing:'التوجيه والحالة', workflow:'استوديو سير العمل', documents:'استوديو المستندات', catalog:'كتالوج القوالب',
   key:'مفتاح API للمشروع',existingKey:'استخدام مفتاح موجود',newKey:'إنشاء مفتاح جديد',manualKey:'إدخال مفتاح يدويًا',selectProject:'اختر مشروعًا موجودًا',projectName:'اسم المشروع',allowedModels:'أنماط النماذج المسموحة',allowedHint:'مثل nabu-* أو nabu-fast, nabu-smart. يقتصر المفتاح على هذه الأنماط.',rateLimit:'الطلبات في الدقيقة',createAndConnect:'إنشاء وربط',createdSecret:'مفتاح API الجديد — انسخه للاستخدام خارج الاستوديو',secretOnce:'يظهر مرة واحدة فقط. يمكنك اختيار المشروع لاحقًا دون إدخال المفتاح.',done:'تم',disabledKey:'معطل',noExisting:'لا توجد مفاتيح نشطة. أنشئ واحدًا هنا.',refreshKeys:'تحديث المفاتيح',switchKey:'تغيير المفتاح', keyHelp:'اختر مشروعك أو أنشئ مفتاحًا محدود الصلاحيات هنا. تستخدم المفاتيح الموجودة جلسة تسجيل الدخول دون كشف السر، وتُحتسب التكلفة للمشروع المحدد.',
@@ -95,6 +98,8 @@ function Result({r,title,rating,onRate}) {
   </article>;
 }
 function BudgetPanel() {
+  const [subscription,setSubscription]=useState('');
+  const price=Number(subscription);
   const t=useT(T);const [rows,setRows]=useState([]);const [draft,setDraft]=useState({});const [notice,setNotice]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState('');
   const load=()=>api.studioProjects().then(r=>{const p=r.projects||[];setRows(p);setDraft(Object.fromEntries(p.map(x=>[x.name,{workspace:x.workspace,daily_budget_usd:x.daily_budget_usd,monthly_budget_usd:x.monthly_budget_usd}])))}).catch(e=>setError(e.message));
   useEffect(()=>{load()},[]);
@@ -104,7 +109,10 @@ function BudgetPanel() {
     setRows(r.projects||[]);setNotice(t('saved'));
   }catch(e){setError(e.message)}finally{setBusy('')}};
   const date=new Date();const days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();const projected=rows.reduce((n,p)=>n+(p.month_usd||0),0)/date.getUTCDate()*days;
-  return <><div className="card"><div className="card-head"><h3>{t('forecasts')}</h3><button className="btn btn-outline btn-sm" onClick={load}>{t('refresh')}</button></div><h2 dir="ltr">{dollar(projected)}</h2><p className="muted">{t('forecastNote')}</p><p className="muted">{t('budgetNote')}</p></div>
+  return <><div className="card"><div className="card-head"><h3>{t('forecasts')}</h3><button className="btn btn-outline btn-sm" onClick={load}>{t('refresh')}</button></div><h2 dir="ltr">{dollar(projected)}</h2><p className="muted">{t('forecastNote')}</p><p className="muted">{t('budgetNote')}</p>
+    <label>{t('comparePrice')} <input type="number" dir="ltr" min="0" step="any" value={subscription} placeholder="0.00" onChange={e=>setSubscription(e.target.value)} /></label>
+    {subscription!=='' && Number.isFinite(price) && price>=0 && <p role="status">{t('difference')} <bdi dir="ltr">{projected<price?'−':projected>price?'+':''}{dollar(Math.abs(projected-price))}</bdi></p>}
+    <p className="muted">{t('compareNote')}</p></div>
     {notice&&<div className="banner-ok" role="status">{notice}</div>}{error&&<div className="banner-error" role="alert">{error}</div>}
     {!rows.length&&<div className="card"><p>{t('emptyProjects')}</p><button className="btn btn-primary" onClick={()=>navigate('tokens')}>{t('keys')}</button></div>}
     <div className="studio-grid">{rows.map(p=>{const d=draft[p.name]||{};const exceeded=(p.daily_budget_usd>0&&p.day_usd>=p.daily_budget_usd)||(p.monthly_budget_usd>0&&p.month_usd>=p.monthly_budget_usd);const near=(p.daily_budget_usd>0&&p.day_usd>=.8*p.daily_budget_usd)||(p.monthly_budget_usd>0&&p.month_usd>=.8*p.monthly_budget_usd);
