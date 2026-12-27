@@ -28,12 +28,7 @@ providers:
     base_url: "${KETABOCR_BASE_URL}"
     passthrough: false
 
-  oncilla:
-    enabled: true
-    type: openai
-    base_url: https://api.oncillaai.com/v1
-    api_key_env: CILLA_API_KEY
-    passthrough: false
+  # Hosted Cilla is withheld pending an agreement permitting customer-facing API use.
   openai:
     enabled: true
     type: openai
@@ -675,27 +670,6 @@ live:
 
 
 audio:
-  # Explicit Persian TTS routes; existing multilingual routes are unchanged.
-  nabu-voice-fa:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-lite
-  nabu-voice-fa-fast:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-mini
-  cilla-lite:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-lite
-  cilla-mini:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-mini
   nabu-voice:
     primary:
       provider: openai
