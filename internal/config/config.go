@@ -398,6 +398,7 @@ func Resolve(path string) (*Config, error) {
 		if err := applyRoutingOverlay(cfg, os.Getenv("NABU_ROUTING_OVERLAY")); err != nil {
 			return nil, err
 		}
+		cfg.withholdHostedCilla()
 		return cfg, nil
 	}
 	cfg, err := Load(path)
@@ -407,6 +408,7 @@ func Resolve(path string) (*Config, error) {
 	if err := applyRoutingOverlay(cfg, os.Getenv("NABU_ROUTING_OVERLAY")); err != nil {
 		return nil, err
 	}
+	cfg.withholdHostedCilla()
 	return cfg, nil
 }
 

@@ -194,12 +194,7 @@ providers:
     base_url: "${KETABOCR_BASE_URL}"
     passthrough: false
 
-  oncilla:
-    enabled: true
-    type: openai
-    base_url: https://api.oncillaai.com/v1
-    api_key_env: CILLA_API_KEY
-    passthrough: false
+  # Hosted Cilla is withheld pending an agreement permitting customer-facing API use.
   openai:
     enabled: true
     type: openai
@@ -2630,29 +2625,15 @@ live_relay:
 # The console sets an alias's default voice from this list (or any vendor voice);
 # the alias's `voice:` below is the default until it does.
 voices:
-  parisa:
-    oncilla: parisa
-  mana:
-    oncilla: mana
-  mahtab:
-    oncilla: mahtab
-  neda:
-    oncilla: neda
-  milad:
-    oncilla: milad
-  shahin:
-    oncilla: shahin
   # Warm, female. OpenAI's own voice, and the one Nabusto's menu helper speaks in.
   marin:
     openai: marin
-    oncilla: parisa
     gemini: Sulafat
     elevenlabs: Rachel
     xai-voice: eve
   # Calm, male.
   cedar:
     openai: cedar
-    oncilla: milad
     gemini: Charon
     elevenlabs: Brian
     xai-voice: rex
@@ -2680,24 +2661,6 @@ live:
 
 
 audio:
-  # Explicit Oncilla Persian TTS routes. nabu-voice-fa itself is defined further
-  # down (ElevenLabs v3 chain); a second key with the same name made the whole
-  # file fail to parse, so the gateway refused to start.
-  nabu-voice-fa-fast:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-mini
-  cilla-lite:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-lite
-  cilla-mini:
-    voice: parisa
-    primary:
-      provider: oncilla
-      model: cilla-mini
   zooey-local-tts:
     primary:
       provider: zooey_media

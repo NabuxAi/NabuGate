@@ -18,7 +18,7 @@ var motionKeyMu sync.Mutex
 
 // motionAllow is what a NabuMotion key may call. nabu-smart writes the scenes a small
 // model cannot (characters, stories); the others are the web studio's and the voices.
-var motionAllow = []string{"nabu-smart","nabu-parspack","nabu-qwen","nabu-fast","nabu-voice-gemini","nabu-voice-fast","nabu-voice-fa","nabu-voice-fa-fast"}
+var motionAllow = []string{"nabu-smart","nabu-parspack","nabu-qwen","nabu-fast","nabu-voice-gemini","nabu-voice-fast","nabu-voice-fa"}
 
 // motionKeyCurrent reports whether a key minted earlier may call everything a NabuMotion
 // key may call now. One that may not is replaced on the next sign-in rather than handed
