@@ -17,7 +17,7 @@ export async function studioRequest(key, path, { body, signal } = {}) {
     ...(body != null ? { body: form ? body : JSON.stringify(body) } : {}),
   });
   let data;
-  try { data = await res.json(); } catch { throw new Error('Invalid gateway response (' + res.status + ')'); }
+  try { data = await res.json(); } catch (error) { if (error.name === 'AbortError') throw error; throw new Error('Invalid gateway response (' + res.status + ')'); }
   if (!res.ok) throw new Error(String(data?.error?.message || data?.error || res.statusText || res.status).slice(0, 400));
   const cost = res.headers.get('X-Nabu-Cost-USD');
   return {
@@ -59,4 +59,12 @@ export async function fileDataURL(file) {
     reader.onerror = () => reject(new Error('Could not read image'));
     reader.readAsDataURL(file);
   });
+}
+
+// Independent mode gives both selections exactly the same system instructions
+// and user prompt, never the preceding per-model conversation.
+export function chatMessages(system, prompt, history, independent = false) {
+  return [...(system.trim() ? [{ role:'system', content:system.trim() }] : []),
+    ...(independent ? [] : (history || []).slice(-12)),
+    { role:'user', content:prompt.trim() }];
 }
