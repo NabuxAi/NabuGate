@@ -62,6 +62,25 @@ func normalizeAudioFilename(name string) string {
 	return name
 }
 
+// openAIAudioFilename gives Ogg Opus the extension these upstreams know it by.
+// ffmpeg writes the same Ogg container as .opus or .ogg, but the accepted list
+// has only the second, and whisper answered every .opus upload with "Invalid
+// file format". The bytes decide, so nothing that is not Ogg gets renamed.
+func openAIAudioFilename(name string, audio []byte) string {
+	name = normalizeAudioFilename(name)
+	ext := path.Ext(name)
+	if strings.EqualFold(ext, ".opus") && bytes.HasPrefix(audio, []byte("OggS")) {
+		return strings.TrimSuffix(name, ext) + ".ogg"
+	}
+	return name
+}
+
+// TranscribesUntimed implements UntimedTranscriber: only verbose_json carries
+// timestamps, so a provider configured for another format never returns any.
+func (a *OpenAIAdapter) TranscribesUntimed(string) bool {
+	return a.transcribeFormat != "" && a.transcribeFormat != "verbose_json"
+}
+
 // Transcribe implements TranscriptionAdapter using POST /audio/transcriptions.
 func (a *OpenAIAdapter) Transcribe(ctx context.Context, req TranscriptionRequest) (TranscriptionResponse, error) {
 	if len(req.Audio) == 0 {
@@ -71,7 +90,7 @@ func (a *OpenAIAdapter) Transcribe(ctx context.Context, req TranscriptionRequest
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 
-	part, err := form.CreateFormFile("file", normalizeAudioFilename(req.Filename))
+	part, err := form.CreateFormFile("file", openAIAudioFilename(req.Filename, req.Audio))
 	if err != nil {
 		return TranscriptionResponse{}, err
 	}

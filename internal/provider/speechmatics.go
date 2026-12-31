@@ -271,9 +271,8 @@ func (a *SpeechmaticsAdapter) fetchText(ctx context.Context, jobID string) (stri
 }
 
 // fetchSegments reads the json-v2 transcript for word timings. Speechmatics
-// emits one result per token, punctuation included, so words are grouped into
-// one segment per speaker turn — closer to what a caller expects from
-// "segments" than a list of bare words would be.
+// emits one result per token, punctuation included, so the tokens are joined
+// back into words and the words into lines of speech.
 func (a *SpeechmaticsAdapter) fetchSegments(ctx context.Context, jobID string) ([]TranscriptionSegment, float64, string, error) {
 	raw, err := a.transcript(ctx, jobID, "json-v2")
 	if err != nil {
@@ -299,10 +298,8 @@ func (a *SpeechmaticsAdapter) fetchSegments(ctx context.Context, jobID string) (
 	}
 
 	var (
-		segs    []TranscriptionSegment
-		cur     *TranscriptionSegment
-		speaker string
-		end     float64
+		words []timedWord
+		end   float64
 	)
 	for _, r := range parsed.Results {
 		if len(r.Alternatives) == 0 {
@@ -312,23 +309,15 @@ func (a *SpeechmaticsAdapter) fetchSegments(ctx context.Context, jobID string) (
 		if r.EndTime > end {
 			end = r.EndTime
 		}
-		if r.Type == "punctuation" && cur != nil {
+		if r.Type == "punctuation" && len(words) > 0 {
 			// Punctuation attaches to the previous word rather than standing
 			// alone, so it gets no space in front of it.
-			cur.Text += alt.Content
-			cur.End = r.EndTime
+			last := &words[len(words)-1]
+			last.Text += alt.Content
+			last.End = r.EndTime
 			continue
 		}
-		if cur == nil || alt.Speaker != speaker {
-			segs = append(segs, TranscriptionSegment{
-				ID: len(segs), Start: r.StartTime, End: r.EndTime, Text: alt.Content,
-			})
-			cur = &segs[len(segs)-1]
-			speaker = alt.Speaker
-			continue
-		}
-		cur.Text += " " + alt.Content
-		cur.End = r.EndTime
+		words = append(words, timedWord{Text: alt.Content, Start: r.StartTime, End: r.EndTime, Speaker: alt.Speaker})
 	}
-	return segs, end, parsed.Metadata.Language, nil
+	return segmentsFromWords(words), end, parsed.Metadata.Language, nil
 }

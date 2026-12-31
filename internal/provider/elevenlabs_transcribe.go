@@ -115,32 +115,19 @@ func (a *ElevenLabsAdapter) Transcribe(ctx context.Context, req TranscriptionReq
 		Text:     strings.TrimSpace(parsed.Text),
 		Language: parsed.LanguageCode,
 	}
-	// Words are grouped into one segment per speaker turn. Spacing entries carry
-	// no content and audio_event entries describe noises rather than speech, so
-	// neither becomes a segment of its own.
-	var cur *TranscriptionSegment
-	speaker := ""
+	// Spacing entries carry no content and audio_event entries describe noises
+	// rather than speech, so neither is a word.
+	var words []timedWord
 	for _, w := range parsed.Words {
 		if w.End > out.Duration {
 			out.Duration = w.End
 		}
-		if w.Type != "word" {
-			continue
+		if w.Type == "word" {
+			words = append(words, timedWord{Text: w.Text, Start: w.Start, End: w.End, Speaker: w.SpeakerID})
 		}
-		if text := strings.TrimSpace(w.Text); text != "" {
-			out.Words = append(out.Words, TranscriptionWord{Word: text, Start: w.Start, End: w.End})
-		}
-		if cur == nil || w.SpeakerID != speaker {
-			out.Segments = append(out.Segments, TranscriptionSegment{
-				ID: len(out.Segments), Start: w.Start, End: w.End, Text: w.Text,
-			})
-			cur = &out.Segments[len(out.Segments)-1]
-			speaker = w.SpeakerID
-			continue
-		}
-		cur.Text += " " + w.Text
-		cur.End = w.End
 	}
+	out.Segments = segmentsFromWords(words)
+	out.Words = wordsOf(words)
 
 	if out.Text == "" && len(out.Segments) == 0 {
 		return TranscriptionResponse{}, fmt.Errorf("%s: empty transcription", a.name)

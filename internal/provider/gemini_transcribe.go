@@ -22,8 +22,7 @@ import (
 //
 //   - The dedicated transcription models (gemini-3.5-transcribe) answer on the
 //     Interactions API. They take the audio by reference, so the bytes must go
-//     through the Files API first, and they return word-level annotations with
-//     speaker labels.
+//     through the Files API first, and they time every word when asked to.
 //   - Every general multimodal model (gemini-3-flash and friends) will happily
 //     transcribe from generateContent with the audio inlined as base64 and an
 //     instruction telling it to write down what it hears. No upload, one round
@@ -83,6 +82,12 @@ func isTranscriptionModel(model string) bool {
 	return strings.Contains(strings.ToLower(model), "transcribe")
 }
 
+// TranscribesUntimed implements UntimedTranscriber: a general model writes down
+// what it hears and says nothing about when.
+func (a *GeminiAdapter) TranscribesUntimed(model string) bool {
+	return !isTranscriptionModel(model)
+}
+
 // Transcribe implements TranscriptionAdapter.
 func (a *GeminiAdapter) Transcribe(ctx context.Context, req TranscriptionRequest) (TranscriptionResponse, error) {
 	if len(req.Audio) == 0 {
@@ -131,15 +136,20 @@ func (a *GeminiAdapter) transcribeInteraction(ctx context.Context, req Transcrip
 	// leaving a file per call to expire on its own.
 	defer a.deleteFile(context.WithoutCancel(ctx), fileName)
 
+	// Smart mode repairs disfluencies and is the better read, but it cannot be
+	// timed: timestamps exist only inside a verbatim mode object, which also
+	// halves the accepted length to 30 minutes. So ask only when the caller
+	// wants them back. The API answers an unknown field with a 400, so nothing
+	// goes in here that is not in its reference. Speaker labels are left out:
+	// no caller ever sees them.
 	transcriptionCfg := map[string]any{"mode": "smart"}
+	if len(req.Granularities) > 0 {
+		transcriptionCfg["mode"] = map[string]any{
+			"type": "verbatim", "timestamp_granularities": []string{"word"},
+		}
+	}
 	if req.Language != "" {
 		transcriptionCfg["language_codes"] = []string{req.Language}
-	}
-	// Word timings and speaker labels cost latency and halve the accepted input
-	// length, so ask for them only when the caller wants timestamps back.
-	if len(req.Granularities) > 0 {
-		transcriptionCfg["enable_word_timestamps"] = true
-		transcriptionCfg["enable_speaker_diarization"] = true
 	}
 
 	input := []any{map[string]any{"type": "audio", "uri": fileURI, "mime_type": mime}}
@@ -187,6 +197,7 @@ func (a *GeminiAdapter) transcribeInteraction(ctx context.Context, req Transcrip
 		transcript.WriteString(parsed.OutputText)
 	}
 	out := TranscriptionResponse{Language: req.Language}
+	var words []timedWord
 	for _, step := range parsed.Steps {
 		for _, c := range step.Content {
 			// Each model_output content block is its own paragraph; the API
@@ -198,19 +209,21 @@ func (a *GeminiAdapter) transcribeInteraction(ctx context.Context, req Transcrip
 				transcript.WriteString(c.Text)
 			}
 			for _, ann := range c.Annotations {
-				if ann.Type != "word_info" {
+				// An annotation without offsets names a word, not a moment.
+				if ann.Type != "word_info" || ann.EndOffset == "" {
 					continue
 				}
-				out.Segments = append(out.Segments, TranscriptionSegment{
-					ID:    len(out.Segments),
+				words = append(words, timedWord{
+					Text:  ann.Text,
 					Start: parseGeminiOffset(ann.StartOffset),
 					End:   parseGeminiOffset(ann.EndOffset),
-					Text:  ann.Text,
 				})
 			}
 		}
 	}
 	out.Text = strings.TrimSpace(transcript.String())
+	out.Segments = segmentsFromWords(words)
+	out.Words = wordsOf(words)
 	if len(out.Segments) > 0 {
 		out.Duration = out.Segments[len(out.Segments)-1].End
 	}

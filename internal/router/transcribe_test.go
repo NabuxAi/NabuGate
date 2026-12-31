@@ -177,3 +177,62 @@ func TestTranscribeSkipsAMissingProvider(t *testing.T) {
 		t.Errorf("provider = %s", res.Provider)
 	}
 }
+
+// untimed is a transcriber that knows it returns no timestamps.
+type untimed struct{ transcriber }
+
+func (untimed) TranscribesUntimed(string) bool { return true }
+
+// A caller that asked for timestamps is not served by the first rung that
+// answers if that rung can only return bare text. It goes to the back, so it is
+// still there when every engine that can time the words has failed.
+func TestTranscribeTriesTimedEnginesFirstWhenTimestampsAreAsked(t *testing.T) {
+	route := routeWith(config.Target{Provider: "flash", Model: "m1"},
+		config.Target{Provider: "down", Model: "m2"},
+		config.Target{Provider: "whisper", Model: "m3"})
+	down := transcriber{name: "down", err: errors.New("502")}
+	flash := untimed{transcriber{name: "flash", text: "bare"}}
+
+	for _, tc := range []struct {
+		name          string
+		granularities []string
+		whisper       transcriber
+		want          string
+	}{
+		{"timestamps asked", []string{"segment"}, transcriber{name: "whisper", text: "timed"}, "whisper"},
+		{"no timestamps asked", nil, transcriber{name: "whisper", text: "timed"}, "flash"},
+		{"no timed engine left", []string{"segment"}, down, "flash"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := New(map[string]provider.Adapter{"flash": flash, "down": down, "whisper": tc.whisper},
+				nil, nil, nil, nil, route, nil, discardLogger())
+			res, err := r.Transcribe(context.Background(), "nabu-transcribe",
+				provider.TranscriptionRequest{Audio: []byte("x"), Granularities: tc.granularities})
+			if err != nil {
+				t.Fatalf("Transcribe: %v", err)
+			}
+			if res.Provider != tc.want {
+				t.Errorf("served by %s, want %s", res.Provider, tc.want)
+			}
+		})
+	}
+}
+
+// A caller's own key is their choice of who gets paid. Moving it behind the
+// gateway's rungs would spend our key, or their credit, instead of it.
+func TestTimedFirstLeavesTheCallersOwnKeyInPlace(t *testing.T) {
+	flash := untimed{transcriber{name: "flash"}}
+	got := timedFirst([]attempt{
+		{label: "own", adapter: flash, caller: true},
+		{label: "gateway-flash", adapter: flash},
+		{label: "missing"},
+		{label: "whisper", adapter: transcriber{name: "whisper"}},
+	})
+	var order []string
+	for _, a := range got {
+		order = append(order, a.label)
+	}
+	if s := strings.Join(order, " "); s != "own missing whisper gateway-flash" {
+		t.Errorf("order = %s", s)
+	}
+}

@@ -302,6 +302,13 @@ type TranscriptionAdapter interface {
 	Transcribe(ctx context.Context, req TranscriptionRequest) (TranscriptionResponse, error)
 }
 
+// UntimedTranscriber is implemented by a TranscriptionAdapter that knows some of
+// its models answer with bare text however the request is worded. The router
+// tries those last when the caller asked for timestamps.
+type UntimedTranscriber interface {
+	TranscribesUntimed(model string) bool
+}
+
 // EmbeddingRequest is a provider-agnostic text embedding request.
 type EmbeddingRequest struct {
 	Model string
