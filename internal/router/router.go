@@ -1012,13 +1012,20 @@ func (r *Router) Transcribe(ctx context.Context, alias string, req provider.Tran
 }
 
 // timedFirst moves the rungs that can only return bare text behind the ones that
-// can time it. Moved, not removed: words without timings still beat no words. A
-// rung on the caller's own key stays put, because its place says who pays.
+// can time it. Moved, not removed: words without timings still beat no words.
+//
+// The caller's credential mode decides whose key pays first and outranks this:
+// a rung on their own key stays put when it leads, and follows the gateway's
+// rung for the same model when that one leads.
 func timedFirst(attempts []attempt) []attempt {
 	out := make([]attempt, 0, len(attempts))
 	var untimed []attempt
+	moved := make(map[string]bool)
 	for _, t := range attempts {
-		if u, ok := t.adapter.(provider.UntimedTranscriber); ok && !t.caller && u.TranscribesUntimed(t.Model) {
+		target := t.Provider + "/" + t.Model
+		u, ok := t.adapter.(provider.UntimedTranscriber)
+		if ok && u.TranscribesUntimed(t.Model) && (!t.caller || moved[target]) {
+			moved[target] = true
 			untimed = append(untimed, t)
 			continue
 		}

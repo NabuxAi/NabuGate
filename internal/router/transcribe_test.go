@@ -218,21 +218,31 @@ func TestTranscribeTriesTimedEnginesFirstWhenTimestampsAreAsked(t *testing.T) {
 	}
 }
 
-// A caller's own key is their choice of who gets paid. Moving it behind the
-// gateway's rungs would spend our key, or their credit, instead of it.
-func TestTimedFirstLeavesTheCallersOwnKeyInPlace(t *testing.T) {
+// The credential mode says whose key pays first. Sorting by timestamps may move
+// a provider, but must not swap the two keys inside it.
+func TestTimedFirstKeepsWhoPaysFirst(t *testing.T) {
 	flash := untimed{transcriber{name: "flash"}}
-	got := timedFirst([]attempt{
-		{label: "own", adapter: flash, caller: true},
-		{label: "gateway-flash", adapter: flash},
-		{label: "missing"},
-		{label: "whisper", adapter: transcriber{name: "whisper"}},
-	})
-	var order []string
-	for _, a := range got {
-		order = append(order, a.label)
+	on := func(label, model string, a provider.Adapter, caller bool) attempt {
+		return attempt{Target: config.Target{Provider: "p", Model: model}, label: label, adapter: a, caller: caller}
 	}
-	if s := strings.Join(order, " "); s != "own missing whisper gateway-flash" {
-		t.Errorf("order = %s", s)
+	missing := on("missing", "none", nil, false)
+	whisper := on("whisper", "whisper-1", transcriber{name: "whisper"}, false)
+	own, gateway := on("own", "flash", flash, true), on("gateway", "flash", flash, false)
+
+	for _, tc := range []struct {
+		mode string
+		in   []attempt
+		want string
+	}{
+		{"own first", []attempt{own, gateway, missing, whisper}, "own missing whisper gateway"},
+		{"global first", []attempt{gateway, own, missing, whisper}, "missing whisper gateway own"},
+	} {
+		var order []string
+		for _, a := range timedFirst(tc.in) {
+			order = append(order, a.label)
+		}
+		if got := strings.Join(order, " "); got != tc.want {
+			t.Errorf("%s: order = %s, want %s", tc.mode, got, tc.want)
+		}
 	}
 }
