@@ -6,12 +6,16 @@ import (
 	"nabugate/internal/config"
 	"nabugate/internal/provider"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
 type RoutingPreferences struct {
 	Profile, Importance string
 	AllowPaidFallback   bool
+	// AttemptTimeout is how long one target may take to answer before the next
+	// is tried. Zero leaves every target as long as it needs.
+	AttemptTimeout time.Duration
 }
 type routingPreferencesKey struct{}
 

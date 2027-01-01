@@ -14,6 +14,20 @@ Example: POST /v1/chat/completions
 "messages":[{"role":"user","content":"Translate this paragraph into Arabic."}]}
 ```
 
+### Attempt timeout
+A target that hangs without refusing keeps the request to itself until the
+caller gives up, and the next target is never tried. A caller that knows how
+long it will wait can say so with `"nabu_attempt_timeout_ms": 15000` in the chat
+body, or the `X-Nabu-Attempt-Timeout-Ms` header (1000 to 120000; the header
+wins). A target that has not answered by then is dropped and the next one is
+tried. For a stream the limit ends at the first token. The last target that can
+serve is never cut short, and without the field nothing changes.
+
+It needs somewhere to go: `nabu-smart` usually resolves to `nabu-quality`, which
+has one target, so a caller that wants a backup must also send
+`nabu_allow_paid_fallback: true`. Set the limit above the model's normal time
+and below your own: Ling answers in 5 to 20 seconds when healthy.
+
 Configured model catalogue is not a guarantee of upstream availability or
 quality. Exact ParsPack prices in this change use the operator-provided free
 catalogue; confirm actual billing before commercial release. Local compute
