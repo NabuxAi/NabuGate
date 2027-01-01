@@ -2843,7 +2843,8 @@ transcription:
     # is the vendor ladder as it was.
     #
     # A caller that asks for timestamps gets the same rungs in another order:
-    # the general models return bare text, so the router keeps them for last.
+    # the one marked timed_first leads, and the general models, which return
+    # bare text, come last.
     primary:
       provider: gemini
       model: "gemini-3.5-transcribe"
@@ -2854,6 +2855,18 @@ transcription:
         model: "gemini-3.5-transcribe"
       - provider: gemini2
         model: "gemini-3.5-flash"
+      # ElevenLabs Scribe: a different engine again, and the one that holds up
+      # best on the languages whisper handles worst. Its wire format is its own
+      # (/speech-to-text, model_id, xi-api-key), hence the adapter method.
+      #
+      # Above every whisper, and first of all when timestamps are asked for. On
+      # a 28-minute Persian reel (2027-01-01) Parspack's whisper-1 fell into a
+      # loop, wrote one sentence 54 times and returned 6,722 characters, where
+      # the transcript already on file has 19,247. Gemini's timed mode has not
+      # been proven on a real recording here yet.
+      - provider: elevenlabs
+        model: "scribe_v2"
+        timed_first: true
       - provider: whisper
         model: "mobiuslabsgmbh/faster-whisper-large-v3-turbo"
       - provider: parspack
@@ -2875,11 +2888,6 @@ transcription:
       # code-switching behaviour. Stays inert until its key env is set.
       - provider: speechmatics
         model: "enhanced"
-      # ElevenLabs Scribe: a different engine again, and the one that holds up
-      # best on the languages whisper handles worst. Its wire format is its own
-      # (/speech-to-text, model_id, xi-api-key), hence the adapter method.
-      - provider: elevenlabs
-        model: "scribe_v2"
       # Voxtral. OpenAI-wire, so it needs no adapter — only a key. Mistral
       # bills it by the minute and it carries word timestamps and diarization.
       - provider: mistral

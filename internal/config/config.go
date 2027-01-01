@@ -342,6 +342,11 @@ type Target struct {
 	// model's two halves — a fast alias may pair one generation's text model
 	// with another's image model.
 	ImageModel string `yaml:"image_model"`
+
+	// TimedFirst is for transcription targets only: this rung answers first when
+	// the caller asked for timestamps, wherever it sits otherwise. The engine
+	// that reads best is not always the one whose timings can be trusted.
+	TimedFirst bool `yaml:"timed_first"`
 }
 
 // ModelEntry describes one logical model and every provider that can serve it,
