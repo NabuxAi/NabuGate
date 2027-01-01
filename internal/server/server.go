@@ -977,6 +977,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	delete(raw, "nabu_routing")
 	delete(raw, "nabu_importance")
 	delete(raw, "nabu_allow_paid_fallback")
+	delete(raw, "nabu_attempt_timeout_ms")
 
 	// Typed fields are used by the non-OpenAI adapters (Anthropic, Gemini); the
 	// OpenAI-wire adapter forwards the raw body directly.
