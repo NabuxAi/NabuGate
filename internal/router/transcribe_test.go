@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"nabugate/internal/config"
 	"nabugate/internal/provider"
@@ -219,30 +220,45 @@ func TestTranscribeTriesTimedEnginesFirstWhenTimestampsAreAsked(t *testing.T) {
 }
 
 // The credential mode says whose key pays first. Sorting by timestamps may move
-// a provider, but must not swap the two keys inside it.
-func TestTimedFirstKeepsWhoPaysFirst(t *testing.T) {
+// a provider, but must not swap the two keys inside it or spend the gateway's
+// key ahead of one the caller brought.
+func TestTimedFirstOrder(t *testing.T) {
 	flash := untimed{transcriber{name: "flash"}}
 	on := func(label, model string, a provider.Adapter, caller bool) attempt {
-		return attempt{Target: config.Target{Provider: "p", Model: model}, label: label, adapter: a, caller: caller}
+		return attempt{Target: config.Target{Provider: label, Model: model}, label: label, adapter: a, caller: caller}
 	}
 	missing := on("missing", "none", nil, false)
 	whisper := on("whisper", "whisper-1", transcriber{name: "whisper"}, false)
+	scribe := on("scribe", "scribe_v2", transcriber{name: "scribe"}, false)
+	scribe.TimedFirst = true
 	own, gateway := on("own", "flash", flash, true), on("gateway", "flash", flash, false)
+	own.Provider = gateway.Provider
 
 	for _, tc := range []struct {
-		mode string
-		in   []attempt
-		want string
+		name            string
+		chosen, drained string
+		in              []attempt
+		want            string
 	}{
-		{"own first", []attempt{own, gateway, missing, whisper}, "own missing whisper gateway"},
-		{"global first", []attempt{gateway, own, missing, whisper}, "missing whisper gateway own"},
+		{"marked rung leads, bare text last", "", "", []attempt{gateway, missing, whisper, scribe}, "scribe missing whisper gateway"},
+		{"no credit, no lead", "", "scribe", []attempt{gateway, whisper, scribe}, "whisper scribe gateway"},
+		{"the console's choice stands", "whisper/whisper-1", "", []attempt{whisper, gateway, scribe}, "whisper scribe gateway"},
+		{"own key first", "", "", []attempt{own, gateway, whisper, scribe}, "own whisper scribe gateway"},
+		{"gateway key first", "", "", []attempt{gateway, own, whisper, scribe}, "whisper scribe gateway own"},
 	} {
+		r := &Router{}
+		if tc.chosen != "" {
+			r.settings = map[string]AliasSetting{"nabu-transcribe": {Primary: tc.chosen}}
+		}
+		if tc.drained != "" {
+			r.drained = map[string]time.Time{tc.drained: time.Now()}
+		}
 		var order []string
-		for _, a := range timedFirst(tc.in) {
+		for _, a := range r.timedFirst("nabu-transcribe", tc.in) {
 			order = append(order, a.label)
 		}
 		if got := strings.Join(order, " "); got != tc.want {
-			t.Errorf("%s: order = %s, want %s", tc.mode, got, tc.want)
+			t.Errorf("%s: order = %s, want %s", tc.name, got, tc.want)
 		}
 	}
 }

@@ -41,6 +41,31 @@ func TestShippedTranscribeChainReachesNewVendors(t *testing.T) {
 	}
 }
 
+// Scribe reads long Persian where Parspack's whisper loops and drops most of
+// it, so it must be reached first, and lead outright when times are asked for.
+func TestShippedTranscribeChainPutsScribeBeforeWhisper(t *testing.T) {
+	c, err := Load("../../config.default.yaml")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	route := c.Transcription["nabu-transcribe"]
+	scribe := -1
+	for i, tgt := range append([]Target{route.Primary}, route.Fallback...) {
+		switch {
+		case tgt.Provider == "elevenlabs":
+			scribe = i
+			if !tgt.TimedFirst {
+				t.Error("elevenlabs is not marked timed_first")
+			}
+		case strings.Contains(tgt.Model, "whisper") && scribe < 0:
+			t.Errorf("rung %d is %s/%s, ahead of elevenlabs", i, tgt.Provider, tgt.Model)
+		}
+	}
+	if scribe < 0 {
+		t.Error("the chain has no elevenlabs rung")
+	}
+}
+
 // The shipped config must leave cross-origin support off. It is the one setting
 // here whose default decides whether the gateway is reachable from any page on
 // the internet, so it is worth a test rather than a reading of the file.

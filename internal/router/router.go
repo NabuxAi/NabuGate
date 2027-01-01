@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -970,7 +971,7 @@ func (r *Router) Transcribe(ctx context.Context, alias string, req provider.Tran
 	}
 	attempts := r.attempts(ctx, r.rungs(alias, route))
 	if len(req.Granularities) > 0 {
-		attempts = timedFirst(attempts)
+		attempts = r.timedFirst(alias, attempts)
 	}
 	var failures targetErrors
 
@@ -1011,27 +1012,34 @@ func (r *Router) Transcribe(ctx context.Context, alias string, req provider.Tran
 	return TranscribeResult{}, failures.err("transcription", alias)
 }
 
-// timedFirst moves the rungs that can only return bare text behind the ones that
-// can time it. Moved, not removed: words without timings still beat no words.
+// timedFirst reorders a chain for a caller that asked for timestamps: the rungs
+// marked timed_first lead, and the ones that can only return bare text go last.
+// Moved, not removed: words without timings still beat no words.
 //
-// The caller's credential mode decides whose key pays first and outranks this:
-// a rung on their own key stays put when it leads, and follows the gateway's
-// rung for the same model when that one leads.
-func timedFirst(attempts []attempt) []attempt {
-	out := make([]attempt, 0, len(attempts))
-	var untimed []attempt
+// The caller's credential mode decides whose key pays first and outranks both
+// moves. Nothing of the gateway's jumps ahead once the caller brought keys, and
+// their rung for an untimed model stays put when it leads, or follows the
+// gateway's rung for the same model when that one leads. An administrator who
+// chose this alias's first rung in the console outranks timed_first too.
+func (r *Router) timedFirst(alias string, attempts []attempt) []attempt {
+	var lead, rest, untimed []attempt
+	mayLead := r.setting(alias).Primary == "" &&
+		!slices.ContainsFunc(attempts, func(t attempt) bool { return t.caller })
 	moved := make(map[string]bool)
 	for _, t := range attempts {
 		target := t.Provider + "/" + t.Model
 		u, ok := t.adapter.(provider.UntimedTranscriber)
-		if ok && u.TranscribesUntimed(t.Model) && (!t.caller || moved[target]) {
+		switch {
+		case ok && u.TranscribesUntimed(t.Model) && (!t.caller || moved[target]):
 			moved[target] = true
 			untimed = append(untimed, t)
-			continue
+		case t.TimedFirst && mayLead && !r.outOfCreditNow(t.Provider):
+			lead = append(lead, t)
+		default:
+			rest = append(rest, t)
 		}
-		out = append(out, t)
 	}
-	return append(out, untimed...)
+	return slices.Concat(lead, rest, untimed)
 }
 
 type requiredTargetKey struct{}
