@@ -177,3 +177,72 @@ func TestTranscribeSkipsAMissingProvider(t *testing.T) {
 		t.Errorf("provider = %s", res.Provider)
 	}
 }
+
+// untimed is a transcriber that knows it returns no timestamps.
+type untimed struct{ transcriber }
+
+func (untimed) TranscribesUntimed(string) bool { return true }
+
+// A caller that asked for timestamps is not served by the first rung that
+// answers if that rung can only return bare text. It goes to the back, so it is
+// still there when every engine that can time the words has failed.
+func TestTranscribeTriesTimedEnginesFirstWhenTimestampsAreAsked(t *testing.T) {
+	route := routeWith(config.Target{Provider: "flash", Model: "m1"},
+		config.Target{Provider: "down", Model: "m2"},
+		config.Target{Provider: "whisper", Model: "m3"})
+	down := transcriber{name: "down", err: errors.New("502")}
+	flash := untimed{transcriber{name: "flash", text: "bare"}}
+
+	for _, tc := range []struct {
+		name          string
+		granularities []string
+		whisper       transcriber
+		want          string
+	}{
+		{"timestamps asked", []string{"segment"}, transcriber{name: "whisper", text: "timed"}, "whisper"},
+		{"no timestamps asked", nil, transcriber{name: "whisper", text: "timed"}, "flash"},
+		{"no timed engine left", []string{"segment"}, down, "flash"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := New(map[string]provider.Adapter{"flash": flash, "down": down, "whisper": tc.whisper},
+				nil, nil, nil, nil, route, nil, discardLogger())
+			res, err := r.Transcribe(context.Background(), "nabu-transcribe",
+				provider.TranscriptionRequest{Audio: []byte("x"), Granularities: tc.granularities})
+			if err != nil {
+				t.Fatalf("Transcribe: %v", err)
+			}
+			if res.Provider != tc.want {
+				t.Errorf("served by %s, want %s", res.Provider, tc.want)
+			}
+		})
+	}
+}
+
+// The credential mode says whose key pays first. Sorting by timestamps may move
+// a provider, but must not swap the two keys inside it.
+func TestTimedFirstKeepsWhoPaysFirst(t *testing.T) {
+	flash := untimed{transcriber{name: "flash"}}
+	on := func(label, model string, a provider.Adapter, caller bool) attempt {
+		return attempt{Target: config.Target{Provider: "p", Model: model}, label: label, adapter: a, caller: caller}
+	}
+	missing := on("missing", "none", nil, false)
+	whisper := on("whisper", "whisper-1", transcriber{name: "whisper"}, false)
+	own, gateway := on("own", "flash", flash, true), on("gateway", "flash", flash, false)
+
+	for _, tc := range []struct {
+		mode string
+		in   []attempt
+		want string
+	}{
+		{"own first", []attempt{own, gateway, missing, whisper}, "own missing whisper gateway"},
+		{"global first", []attempt{gateway, own, missing, whisper}, "missing whisper gateway own"},
+	} {
+		var order []string
+		for _, a := range timedFirst(tc.in) {
+			order = append(order, a.label)
+		}
+		if got := strings.Join(order, " "); got != tc.want {
+			t.Errorf("%s: order = %s, want %s", tc.mode, got, tc.want)
+		}
+	}
+}

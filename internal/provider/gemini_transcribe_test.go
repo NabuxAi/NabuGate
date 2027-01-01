@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -107,8 +108,13 @@ func TestGeminiTranscribeInteraction(t *testing.T) {
 			t.Errorf("interaction referenced %v, not the uploaded file", in["uri"])
 		}
 		cfg := body["generation_config"].(map[string]any)["transcription_config"].(map[string]any)
-		if cfg["enable_word_timestamps"] != true {
-			t.Errorf("word timestamps not requested despite a granularity: %#v", cfg)
+		// The API refuses unknown fields outright, so the exact shape is the
+		// test: two flags it never had turned every timed request into a 400.
+		want := map[string]any{"mode": map[string]any{
+			"type": "verbatim", "timestamp_granularities": []any{"word"},
+		}}
+		if !reflect.DeepEqual(cfg, want) {
+			t.Errorf("transcription_config = %#v, want %#v", cfg, want)
 		}
 		// The shape the live Interactions API answers with (captured against
 		// production 2026-10-26): the transcript is steps[].content[].text,
@@ -142,11 +148,12 @@ func TestGeminiTranscribeInteraction(t *testing.T) {
 	if out.Text != "hello there" {
 		t.Errorf("text = %q", out.Text)
 	}
-	if len(out.Segments) != 2 {
-		t.Fatalf("segments = %d, want 2 word_info annotations (the other type is not a word)", len(out.Segments))
+	if len(out.Words) != 2 || out.Words[0].Start != 0.5 || out.Words[1].End != 2.25 {
+		t.Errorf("words = %+v; want the two word_info annotations, durations read as seconds", out.Words)
 	}
-	if out.Segments[0].Start != 0.5 || out.Segments[1].End != 2.25 {
-		t.Errorf("offsets = %+v; protobuf durations should parse as seconds", out.Segments)
+	if len(out.Segments) != 1 || out.Segments[0].Text != "hello there" ||
+		out.Segments[0].Start != 0.5 || out.Segments[0].End != 2.25 {
+		t.Errorf("segments = %+v, want the words joined into one line of speech", out.Segments)
 	}
 	if out.Duration != 2.25 {
 		t.Errorf("duration = %v, want the last word's end", out.Duration)
@@ -160,6 +167,45 @@ func TestGeminiTranscribeInteraction(t *testing.T) {
 	// The 48-hour retention is charged whether or not we read the file again.
 	if deleted != "files/abc" {
 		t.Errorf("uploaded file was not deleted; it would sit in the quota until it expired")
+	}
+}
+
+// Smart mode is the better transcript and cannot be timed, so a caller who
+// asked for no timestamps must keep it.
+func TestGeminiTranscribeInteractionStaysSmartWithoutTimestamps(t *testing.T) {
+	var cfg map[string]any
+	mux := http.NewServeMux()
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	mux.HandleFunc("/upload/v1beta/files", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Goog-Upload-Url", srv.URL+"/bytes")
+	})
+	mux.HandleFunc("/bytes", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"file":{"name":"files/abc","uri":"https://files/abc","state":"ACTIVE"}}`)
+	})
+	mux.HandleFunc("/v1beta/files/abc", func(w http.ResponseWriter, r *http.Request) {})
+	mux.HandleFunc("/v1beta/interactions", func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		raw, _ := io.ReadAll(r.Body)
+		json.Unmarshal(raw, &body)
+		cfg = body["generation_config"].(map[string]any)["transcription_config"].(map[string]any)
+		// Words without offsets are not timings and must not become 0-0 ones.
+		io.WriteString(w, `{"steps":[{"content":[{"type":"text","text":"hello",`+
+			`"annotations":[{"type":"word_info","text":"hello"}]}]}]}`)
+	})
+
+	out, err := NewGeminiAdapter("gemini", srv.URL+"/v1beta", "k").Transcribe(context.Background(), TranscriptionRequest{
+		Model: "gemini-3.5-transcribe", Audio: []byte("x"), Filename: "a.mp3", Language: "fa",
+	})
+	if err != nil {
+		t.Fatalf("transcribe: %v", err)
+	}
+	want := map[string]any{"mode": "smart", "language_codes": []any{"fa"}}
+	if !reflect.DeepEqual(cfg, want) {
+		t.Errorf("transcription_config = %#v, want %#v", cfg, want)
+	}
+	if out.Text != "hello" || len(out.Segments) != 0 || len(out.Words) != 0 {
+		t.Errorf("out = %+v, want the text alone", out)
 	}
 }
 

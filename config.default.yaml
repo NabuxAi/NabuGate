@@ -2841,6 +2841,9 @@ transcription:
     # self-hosted whisper that used to lead stays the first free rung: CPU-bound
     # (48-93 s for 4 s of audio on a busy host) but ours, and everything below
     # is the vendor ladder as it was.
+    #
+    # A caller that asks for timestamps gets the same rungs in another order:
+    # the general models return bare text, so the router keeps them for last.
     primary:
       provider: gemini
       model: "gemini-3.5-transcribe"

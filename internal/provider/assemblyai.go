@@ -73,9 +73,10 @@ type assemblyTranscript struct {
 		Speaker string `json:"speaker"`
 	} `json:"utterances"`
 	Words []struct {
-		Start int64  `json:"start"`
-		End   int64  `json:"end"`
-		Text  string `json:"text"`
+		Start   int64  `json:"start"`
+		End     int64  `json:"end"`
+		Text    string `json:"text"`
+		Speaker string `json:"speaker"`
 	} `json:"words"`
 }
 
@@ -127,27 +128,25 @@ func (a *AssemblyAIAdapter) Transcribe(ctx context.Context, req TranscriptionReq
 	if out.Language == "" {
 		out.Language = req.Language
 	}
-	// Utterances are already grouped by speaker turn, which is what a segment
-	// should be. Fall back to words only when diarization was not asked for.
-	for _, u := range final.Utterances {
-		out.Segments = append(out.Segments, TranscriptionSegment{
-			ID: len(out.Segments), Start: msToSeconds(u.Start), End: msToSeconds(u.End),
-			Text: strings.TrimSpace(u.Text),
+	var words []timedWord
+	for _, w := range final.Words {
+		words = append(words, timedWord{
+			Text: w.Text, Start: msToSeconds(w.Start), End: msToSeconds(w.End), Speaker: w.Speaker,
 		})
 	}
-	if len(out.Segments) == 0 && len(req.Granularities) > 0 {
-		for _, w := range final.Words {
+	out.Words = wordsOf(words)
+	if len(req.Granularities) > 0 {
+		out.Segments = segmentsFromWords(words)
+	}
+	// Utterances are whole speaker turns: coarser, and all there is when the
+	// answer carries no words.
+	if len(out.Segments) == 0 {
+		for _, u := range final.Utterances {
 			out.Segments = append(out.Segments, TranscriptionSegment{
-				ID: len(out.Segments), Start: msToSeconds(w.Start), End: msToSeconds(w.End), Text: w.Text,
+				ID: len(out.Segments), Start: msToSeconds(u.Start), End: msToSeconds(u.End),
+				Text: strings.TrimSpace(u.Text),
 			})
 		}
-	}
-	for _, w := range final.Words {
-		word := strings.TrimSpace(w.Text)
-		if word == "" {
-			continue
-		}
-		out.Words = append(out.Words, TranscriptionWord{Word: word, Start: msToSeconds(w.Start), End: msToSeconds(w.End)})
 	}
 
 	if out.Text == "" && len(out.Segments) == 0 {

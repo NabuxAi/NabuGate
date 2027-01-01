@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -154,34 +155,20 @@ func (a *DeepgramAdapter) Transcribe(ctx context.Context, req TranscriptionReque
 		out.Language = req.Language
 	}
 
-	// One segment per speaker turn. Without diarization every word carries no
-	// speaker, so they collapse into a single segment — which is the right
-	// answer for a caller who asked for timestamps but not for speakers.
-	var cur *TranscriptionSegment
-	speaker := -1
+	var words []timedWord
 	for _, w := range alt.Words {
 		text := w.PunctuatedWord
 		if text == "" {
 			text = w.Word
 		}
-		if text != "" {
-			out.Words = append(out.Words, TranscriptionWord{Word: text, Start: w.Start, End: w.End})
-		}
-		who := -1
+		speaker := ""
 		if w.Speaker != nil {
-			who = *w.Speaker
+			speaker = strconv.Itoa(*w.Speaker)
 		}
-		if cur == nil || who != speaker {
-			out.Segments = append(out.Segments, TranscriptionSegment{
-				ID: len(out.Segments), Start: w.Start, End: w.End, Text: text,
-			})
-			cur = &out.Segments[len(out.Segments)-1]
-			speaker = who
-			continue
-		}
-		cur.Text += " " + text
-		cur.End = w.End
+		words = append(words, timedWord{Text: text, Start: w.Start, End: w.End, Speaker: speaker})
 	}
+	out.Segments = segmentsFromWords(words)
+	out.Words = wordsOf(words)
 
 	// Deepgram answers 200 with an empty transcript when it heard no speech.
 	// Treating that as success lets a broken upstream erase an archive one item
