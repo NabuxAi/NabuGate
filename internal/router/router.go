@@ -361,7 +361,8 @@ func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatReques
 	}
 	var failures targetErrors
 
-	for i, t := range r.attempts(ctx, targets) {
+	attempts := r.attempts(ctx, targets)
+	for i, t := range attempts {
 		adapter, ok := t.adapter, t.adapter != nil
 		if !ok {
 			failures.add(t.label, t.Model, t.unavailable())
@@ -373,7 +374,9 @@ func (r *Router) Chat(ctx context.Context, alias string, req provider.ChatReques
 		req.ParamStyle = t.ParamStyle
 		start := time.Now()
 		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model}, req)
-		resp, err := adapter.Chat(ctx, req)
+		attemptCtx, limit := limitAttempt(ctx, attempts[i+1:], canChat)
+		resp, err := adapter.Chat(attemptCtx, req)
+		err = limit.done(err)
 		if err == nil && strings.TrimSpace(resp.Content) == "" && len(resp.ToolCalls) == 0 {
 			err = errors.New("empty completion")
 		}
@@ -433,7 +436,8 @@ func (r *Router) ChatStream(ctx context.Context, alias string, req provider.Chat
 	}
 	var failures targetErrors
 
-	for i, t := range r.attempts(ctx, targets) {
+	attempts := r.attempts(ctx, targets)
+	for i, t := range attempts {
 		adapter, ok := t.adapter, t.adapter != nil
 		if !ok {
 			failures.add(t.label, t.Model, t.unavailable())
@@ -451,25 +455,26 @@ func (r *Router) ChatStream(ctx context.Context, alias string, req provider.Chat
 		req.ParamStyle = t.ParamStyle
 		started := false
 		start := time.Now()
-		attemptCtx := ctx
-		if onTools := provider.ToolDeltas(ctx); onTools != nil {
-			// A tool-call delta reaches the client like text does, so it ends
-			// the chance to fall back exactly as text does.
-			attemptCtx = provider.WithToolDeltas(ctx, func(raw json.RawMessage) error {
-				started = true
-				return onTools(raw)
-			})
-		}
+		// A tool-call delta reaches the client like text does, so it ends the
+		// chance to fall back exactly as text does.
+		attemptCtx, limit := limitAttempt(ctx, attempts[i+1:], canStream)
+		attemptCtx = limitToolDeltas(attemptCtx, limit, &started)
 		finishAttempt := observeChatAttempt(ctx, AttemptInfo{Alias: alias, Provider: t.Provider, Model: t.Model, Stream: true}, req)
 		var output TraceText
 		capture := traceContentEnabled(ctx) && (t.Provider == "ollama" || t.Provider == "zooey_ollama")
 		usage, err := streamer.ChatStream(attemptCtx, req, func(delta string) error {
+			if !started {
+				if err := limit.answered(); err != nil {
+					return err
+				}
+			}
 			if capture {
 				output.Append(delta)
 			}
 			started = true
 			return onDelta(delta)
 		})
+		err = limit.done(err)
 		finishAttempt(usage, err == nil && started, output)
 		attrs := []any{"capability", "chat-stream", "alias", alias, "provider", t.Provider, "model", t.Model, "attempt", i + 1, "latency_ms", time.Since(start).Milliseconds()}
 		if err != nil {
