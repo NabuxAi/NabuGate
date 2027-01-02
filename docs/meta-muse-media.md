@@ -31,6 +31,24 @@ region clearance. It is not a public API or product feature. It requires an
 explicit eligibility/spend flag and a server-only environment key, and never
 overwrites an existing output:
 ```sh
-go run ./cmd/meta-media -kind image -prompt "An original ceramic vase" -out vase.png -confirm-eligible-and-cost
-go run ./cmd/meta-media -kind video -seconds 5 -prompt "An original ceramic vase slowly rotates, ambient room sound, no music" -out vase.mp4 -confirm-eligible-and-cost
+go run ./cmd/meta-media -kind image -size 720x1280 -prompt "An original ceramic pot with a green leaf in a sunny courtyard" -out pot.png -confirm-eligible-and-cost
+go run ./cmd/meta-media -kind video -seconds 5 -ratio 9:16 -reference-file pot.png -prompt "Locked camera; the leaf moves in a breeze, casting a moving shadow. Quiet courtyard ambience, no music or speech." -out pot.mp4 -confirm-eligible-and-cost
 ```
+
+The paired test costs an estimated $0.41 in Standard mode at the stated list
+prices. Reference images are included. Confirm actual account pricing and
+authorization before executing the commands. The clip is native 720×1280
+(9:16), not 1080×1920. Check that objects retain their appearance and that
+the motion is not just a camera pan or zoom.
+
+If polling or downloading fails after submission, recover the exact printed
+job ID (Meta retains finished video for 30 days). This path performs GET
+requests only and never submits another video. Use only a job belonging to
+the authorized operator/account; pick a new output path if needed:
+```sh
+go run ./cmd/meta-media -kind video -resume-job video_REPLACE_WITH_SAVED_ID -out pot.mp4 -confirm-eligible-and-cost
+```
+If the initial create request fails before a job ID is known, inspect account
+job history rather than retrying blindly. No automatic create retry.
+Offline tests for the CLI recovery path and reference file:
+`go test ./cmd/meta-media ./internal/provider -run '^TestMeta' -count=1`.
